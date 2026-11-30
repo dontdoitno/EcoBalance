@@ -120,6 +120,7 @@ export interface TransportFactor {
   id: string;
   name: string;
   ef_kg_co2_per_tkm: string;
+  fuel_factors?: Record<string, string>;
   source: string;
   year: number;
   is_demo: boolean;

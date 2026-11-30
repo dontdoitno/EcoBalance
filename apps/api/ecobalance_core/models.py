@@ -19,6 +19,9 @@ from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
+from pydantic_core import PydanticCustomError
+
+from . import reference
 
 Boundary = Literal["cradle_to_gate", "cradle_to_border", "cradle_to_grave"]
 GWPSet = Literal["AR5", "AR6"]
@@ -86,7 +89,19 @@ class TransportLegInput(BaseModel):
     mode_id: str
     distance_km: Decimal = Field(ge=0)
     mass_t_per_unit: Decimal = Field(ge=0)
-    ef_override_kg_co2_per_tkm: Decimal | None = None
+    ef_override_kg_co2_per_tkm: Decimal | None = Field(default=None, ge=0)
+    fuel_id: str | None = None
+
+    @model_validator(mode="after")
+    def validate_fuel(self) -> TransportLegInput:
+        if self.fuel_id is not None:
+            try:
+                reference.get_transport_mode(self.mode_id).emission_factor(self.fuel_id)
+            except KeyError:
+                raise PydanticCustomError(
+                    "invalid_transport_fuel", "Вид топлива недоступен для выбранного транспорта"
+                ) from None
+        return self
 
 
 class WasteStreamInput(BaseModel):

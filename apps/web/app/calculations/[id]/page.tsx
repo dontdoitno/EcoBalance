@@ -27,6 +27,8 @@ interface RawMaterialRow {
 
 interface TransportRow {
   mode_id: string;
+  fuel_id?: string | null;
+  ef_override_kg_co2_per_tkm?: string | number | null;
   distance_km: string;
   mass_t_per_unit: string;
 }
@@ -146,6 +148,9 @@ export default function CalculationWizardPage() {
         .map((row) => ({
           direction: "outbound_product" as const,
           mode_id: row.mode_id,
+          fuel_id: row.fuel_id || undefined,
+          ef_override_kg_co2_per_tkm:
+            row.ef_override_kg_co2_per_tkm === "" ? undefined : row.ef_override_kg_co2_per_tkm,
           distance_km: row.distance_km,
           mass_t_per_unit: row.mass_t_per_unit,
         })),
@@ -191,7 +196,13 @@ export default function CalculationWizardPage() {
         ? form.raw_materials.some((r) => r.material_id && r.quantity_t_per_unit) &&
           Boolean(form.electricity_mwh) &&
           Boolean(form.region_id)
-        : true;
+        : step === 2
+          ? form.transport.every((leg) => {
+              const factor = leg.ef_override_kg_co2_per_tkm;
+              return factor == null || factor === "" ||
+                (Number.isFinite(Number(factor)) && Number(factor) >= 0);
+            })
+          : true;
 
   return (
     <AppShell>
@@ -483,56 +494,114 @@ export default function CalculationWizardPage() {
               </p>
             </div>
             <p className="text-sm text-text-secondary">{dict.common.optional}</p>
-            {form.transport.map((leg, index) => (
-              <div key={index} className="flex items-end gap-3">
-                <Select
-                  value={leg.mode_id}
-                  onChange={(e) => {
-                    const transport = [...form.transport];
-                    transport[index] = { ...leg, mode_id: e.target.value };
-                    setForm({ ...form, transport });
-                  }}
-                >
-                  <option value="">{dict.wizard.transportMode}</option>
-                  {transportModes?.map((mode) => (
-                    <option key={mode.id} value={mode.id}>
-                      {mode.name}
+            {form.transport.map((leg, index) => {
+              const mode = transportModes?.find((mode) => mode.id === leg.mode_id);
+              const fuels = Object.keys(mode?.fuel_factors ?? {});
+              const hint = leg.fuel_id === "electricity"
+                ? dict.wizard.transportElectricityHint
+                : ["saf", "biodiesel", "biofuel", "hydrogen", "methanol", "ammonia"].includes(leg.fuel_id ?? "")
+                  ? dict.wizard.transportFuelPathwayHint
+                  : undefined;
+              return (
+                <div key={index} className="flex flex-wrap items-end gap-3">
+                  <Select
+                    value={leg.mode_id}
+                    onChange={(e) => {
+                      const transport = [...form.transport];
+                      transport[index] = {
+                        ...leg,
+                        mode_id: e.target.value,
+                        fuel_id: undefined,
+                        ef_override_kg_co2_per_tkm: undefined,
+                      };
+                      setForm({ ...form, transport });
+                    }}
+                  >
+                    <option value="">{dict.wizard.transportMode}</option>
+                    {transportModes?.map((mode) => (
+                      <option key={mode.id} value={mode.id}>
+                        {mode.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {fuels.length > 1 && (
+                    <Select
+                      aria-label={dict.wizard.transportFuel}
+                      value={leg.fuel_id ?? ""}
+                      onChange={(e) => {
+                        const transport = [...form.transport];
+                        transport[index] = {
+                          ...leg,
+                          fuel_id: e.target.value || undefined,
+                          ef_override_kg_co2_per_tkm: undefined,
+                        };
+                        setForm({ ...form, transport });
+                      }}
+                    >
+                    <option value="">
+                      {leg.mode_id === "van_europe_south_america"
+                        ? dict.wizard.transportVanDefault
+                        : dict.wizard.transportFuelDefault}
                     </option>
-                  ))}
-                </Select>
-                <Input
-                  type="number"
-                  placeholder={dict.wizard.transportDistance}
-                  className="w-32"
-                  value={leg.distance_km}
-                  onChange={(e) => {
-                    const transport = [...form.transport];
-                    transport[index] = { ...leg, distance_km: e.target.value };
-                    setForm({ ...form, transport });
-                  }}
-                />
-                <Input
-                  type="number"
-                  placeholder={dict.wizard.transportMass}
-                  className="w-32"
-                  value={leg.mass_t_per_unit}
-                  onChange={(e) => {
-                    const transport = [...form.transport];
-                    transport[index] = { ...leg, mass_t_per_unit: e.target.value };
-                    setForm({ ...form, transport });
-                  }}
-                />
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() =>
-                    setForm({ ...form, transport: form.transport.filter((_, i) => i !== index) })
-                  }
-                >
-                  {dict.wizard.remove}
-                </Button>
-              </div>
-            ))}
+                    {fuels.map((fuel) => (
+                      <option key={fuel} value={fuel}>
+                        {dict.wizard.transportFuelNames[fuel] ?? fuel}
+                      </option>
+                    ))}
+                    </Select>
+                  )}
+                  <Input
+                    type="number"
+                    placeholder={dict.wizard.transportDistance}
+                    className="w-32"
+                    value={leg.distance_km}
+                    onChange={(e) => {
+                      const transport = [...form.transport];
+                      transport[index] = { ...leg, distance_km: e.target.value };
+                      setForm({ ...form, transport });
+                    }}
+                  />
+                  <Input
+                    type="number"
+                    placeholder={dict.wizard.transportMass}
+                    className="w-32"
+                    value={leg.mass_t_per_unit}
+                    onChange={(e) => {
+                      const transport = [...form.transport];
+                      transport[index] = { ...leg, mass_t_per_unit: e.target.value };
+                      setForm({ ...form, transport });
+                    }}
+                  />
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onClick={() =>
+                      setForm({ ...form, transport: form.transport.filter((_, i) => i !== index) })
+                    }
+                  >
+                    {dict.wizard.remove}
+                  </Button>
+                  {leg.mode_id && (
+                    <label className="block w-full text-sm text-text-secondary">
+                      {dict.wizard.transportFactorOverride}
+                      <Input
+                        type="number"
+                        min="0"
+                        step="any"
+                        className="mt-1"
+                        value={leg.ef_override_kg_co2_per_tkm ?? ""}
+                        onChange={(e) => {
+                          const transport = [...form.transport];
+                          transport[index] = { ...leg, ef_override_kg_co2_per_tkm: e.target.value };
+                          setForm({ ...form, transport });
+                        }}
+                      />
+                      {hint && <span className="mt-1 block">{hint}</span>}
+                    </label>
+                  )}
+                </div>
+              );
+            })}
             <Button
               variant="secondary"
               type="button"

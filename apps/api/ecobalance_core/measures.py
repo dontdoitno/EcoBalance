@@ -124,12 +124,12 @@ def _apply_logistics_optimization(
     target_ef = reference.get_transport_mode(target_mode_id).ef_kg_co2_per_tkm
 
     for leg in mutated.transport:
-        current_ef = (
-            leg.ef_override_kg_co2_per_tkm
-            or reference.get_transport_mode(leg.mode_id).ef_kg_co2_per_tkm
-        )
+        current_ef = leg.ef_override_kg_co2_per_tkm
+        if current_ef is None:
+            current_ef = reference.get_transport_mode(leg.mode_id).emission_factor(leg.fuel_id)
         if target_ef < current_ef:
             leg.mode_id = target_mode_id
+            leg.fuel_id = None
             leg.ef_override_kg_co2_per_tkm = None
     return mutated
 

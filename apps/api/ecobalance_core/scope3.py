@@ -2,7 +2,7 @@
 (PROMPT_CLAUDE_CODE.md §5.1):
 
     E_upstream  = Σ_j (M_j × EF_j)
-    E_transport = Σ_k (M_k × D_k × EF_mode,k)
+    E_transport = Σ_k (M_k × D_k × EF_mode,fuel,k)
     E_waste     = Σ_l (M_l × EF_treatment,l)
 """
 
@@ -38,7 +38,7 @@ def _raw_material_emission(material: RawMaterialInput) -> Decimal:
 def _transport_emission(leg: TransportLegInput) -> Decimal:
     ef = leg.ef_override_kg_co2_per_tkm
     if ef is None:
-        ef = reference.get_transport_mode(leg.mode_id).ef_kg_co2_per_tkm
+        ef = reference.get_transport_mode(leg.mode_id).emission_factor(leg.fuel_id)
     return leg.mass_t_per_unit * leg.distance_km * ef
 
 
