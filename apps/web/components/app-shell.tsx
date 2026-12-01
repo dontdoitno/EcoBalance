@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-8">
             <Link href="/" className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-pill bg-accent text-sm font-medium text-accent-on">
-                E
+                Э
               </span>
               <span className="text-[15px] font-medium text-text">{dict.nav.brand}</span>
             </Link>

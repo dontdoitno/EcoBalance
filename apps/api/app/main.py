@@ -8,7 +8,7 @@ from app.config import settings
 from app.deps import limiter
 from app.routers import auth, calculations, companies, installations, reference, reports, scenarios
 
-app = FastAPI(title="EcoBalance API", version="0.1.0")
+app = FastAPI(title="API ЭкоБаланс", version="0.1.0")
 
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)

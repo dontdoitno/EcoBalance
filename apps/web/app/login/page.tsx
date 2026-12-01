@@ -46,7 +46,7 @@ function LoginForm() {
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <Link href="/" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-card bg-accent">
-            <span className="text-xl font-medium text-accent-on">E</span>
+            <span className="text-xl font-medium text-accent-on">Э</span>
           </Link>
           <h1 className="text-2xl font-medium text-text">{dict.auth.loginTitle}</h1>
           <p className="mt-1 text-sm text-text-secondary">{dict.auth.loginSubtitle}</p>

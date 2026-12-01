@@ -182,7 +182,7 @@ export default function ResultsPage() {
           <thead className="text-xs text-text-faint">
             <tr>
               <th className="pb-2 text-left font-medium">Источник</th>
-              <th className="pb-2 text-left font-medium">Scope</th>
+              <th className="pb-2 text-left font-medium">Охват</th>
               <th className="pb-2 text-left font-medium">Вклад</th>
               <th className="pb-2 text-left font-medium">Оценка</th>
             </tr>
@@ -191,7 +191,7 @@ export default function ResultsPage() {
             {result.hotspots.map((hotspot) => (
               <tr key={hotspot.category}>
                 <td className="py-3 font-medium text-text">{hotspot.label}</td>
-                <td className="py-3 text-text-faint">{hotspot.scope}</td>
+                <td className="py-3 text-text-faint">{hotspot.scope.replaceAll("Scope", "Охват")}</td>
                 <td className="py-3 text-text">{formatPercent(hotspot.contribution_pct)}</td>
                 <td className="py-3">
                   <RatingBadge rating={hotspot.rating} />

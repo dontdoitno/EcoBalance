@@ -70,17 +70,17 @@ export default function ScenariosPage() {
   const diffRows: DiffRow[] = result
     ? [
         {
-          label: "Scope 1",
+          label: "Охват 1",
           before: Number(result.baseline.scope1_kg_co2_per_unit),
           after: Number(result.scenario.scope1_kg_co2_per_unit),
         },
         {
-          label: "Scope 2",
+          label: "Охват 2",
           before: Number(result.baseline.scope2_kg_co2_per_unit),
           after: Number(result.scenario.scope2_kg_co2_per_unit),
         },
         {
-          label: "Scope 3",
+          label: "Охват 3",
           before: Number(result.baseline.scope3_kg_co2_per_unit),
           after: Number(result.scenario.scope3_kg_co2_per_unit),
         },
@@ -114,7 +114,7 @@ export default function ScenariosPage() {
                   />
                   <div>
                     <p className="font-medium text-text">{measure.title}</p>
-                    <p className="mt-1 text-sm text-text-secondary">{measure.scope}</p>
+                    <p className="mt-1 text-sm text-text-secondary">{measure.scope.replaceAll("Scope", "Охват")}</p>
                     <div className="mt-2 flex gap-4 text-xs text-text-faint">
                       <span>
                         {dict.scenarios.complexity}: {measure.complexity_label}

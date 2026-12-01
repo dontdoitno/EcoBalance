@@ -134,7 +134,7 @@ function HotspotsTable({ result }: { result: CalculationResult }) {
       <thead className="text-xs text-text-faint">
         <tr>
           <th className="pb-2 text-left font-medium">Источник</th>
-          <th className="pb-2 text-left font-medium">Scope</th>
+          <th className="pb-2 text-left font-medium">Охват</th>
           <th className="pb-2 text-left font-medium">Вклад</th>
           <th className="pb-2 text-left font-medium">Оценка</th>
         </tr>
@@ -143,7 +143,7 @@ function HotspotsTable({ result }: { result: CalculationResult }) {
         {result.hotspots.map((hotspot) => (
           <tr key={hotspot.category}>
             <td className="py-3 font-medium text-text">{hotspot.label}</td>
-            <td className="py-3 text-text-faint">{hotspot.scope}</td>
+            <td className="py-3 text-text-faint">{hotspot.scope.replaceAll("Scope", "Охват")}</td>
             <td className="py-3 text-text">{formatPercent(hotspot.contribution_pct)}</td>
             <td className="py-3">
               <RatingBadge rating={hotspot.rating} />
@@ -305,30 +305,30 @@ function ReportsContent() {
                   const hasDemoFactors = result.data_quality_flags.some((f) => f.code === "demo_factors");
                   const toTonnes = (kgPerUnit: number) => ((kgPerUnit * quantity) / 1000).toFixed(3);
                   const rows: [string, string][] = [
-                    ["Declarant Name", company.name ?? "—"],
-                    ["EORI Number", company.eori || "—"],
-                    ["CN Code", product?.cn_code || "—"],
-                    ["Product Description", product?.name ?? "—"],
-                    ["Country of Origin", company.country || "—"],
-                    ["Quantity (tonnes)", quantity.toString()],
-                    ["Direct Emissions (tCO₂e)", toTonnes(Number(result.scope1_kg_co2_per_unit))],
-                    ["Indirect Emissions (tCO₂e)", toTonnes(Number(result.scope2_kg_co2_per_unit))],
+                    ["Наименование декларанта", company.name ?? "—"],
+                    ["Номер EORI", company.eori || "—"],
+                    ["Код товарной номенклатуры (CN)", product?.cn_code || "—"],
+                    ["Описание продукции", product?.name ?? "—"],
+                    ["Страна происхождения", company.country || "—"],
+                    ["Количество, т", quantity.toString()],
+                    ["Прямые выбросы, т CO₂-экв.", toTonnes(Number(result.scope1_kg_co2_per_unit))],
+                    ["Косвенные выбросы, т CO₂-экв.", toTonnes(Number(result.scope2_kg_co2_per_unit))],
                     [
-                      "Total Embedded Emissions (tCO₂e)",
+                      "Суммарные встроенные выбросы, т CO₂-экв.",
                       toTonnes(Number(result.cbam_embedded_kg_co2_per_unit)),
                     ],
                     [
-                      "Emission Factor Source",
+                      "Источник коэффициентов выбросов",
                       hasDemoFactors
-                        ? "Default values (demo/unverified)"
-                        : "Verified (EU CBAM Guidance No.3 / IPCC 2006 GL)",
+                        ? "Значения по умолчанию из таблицы (без подтверждения)"
+                        : "Подтверждённые значения (руководство ЕС по CBAM № 3 и рекомендации МГЭИК 2006 года)",
                     ],
-                    ["Carbon Price Paid", carbonPrice ? `${Number(carbonPrice).toFixed(2)} €/t` : "—"],
-                    ["Free Allocation", `${freeAllocationPct(year)}%`],
+                    ["Уплаченная цена углерода", carbonPrice ? `${Number(carbonPrice).toFixed(2)} €/т` : "—"],
+                    ["Доля бесплатных квот", `${freeAllocationPct(year)}%`],
                   ];
                   return (
                     <div className="mt-5 border-t border-border pt-4">
-                      <p className="text-xs text-text-faint">Report Template (cbamtrack.com format)</p>
+                      <p className="text-xs text-text-faint">Шаблон отчёта (формат cbamtrack.com)</p>
                       <table className="mt-2 w-full text-sm">
                         <tbody className="divide-y divide-border">
                           {rows.map(([field, value]) => (
@@ -347,7 +347,7 @@ function ReportsContent() {
                   <thead className="text-xs text-text-faint">
                     <tr>
                       <th className="pb-2 text-left font-medium">Компонент</th>
-                      <th className="pb-2 text-left font-medium">Scope</th>
+                      <th className="pb-2 text-left font-medium">Охват</th>
                       <th className="pb-2 text-right font-medium">Значение, кг CO₂-экв.</th>
                     </tr>
                   </thead>
@@ -357,7 +357,7 @@ function ReportsContent() {
                       .map((item) => (
                         <tr key={item.category}>
                           <td className="py-3 font-medium text-text">{item.label}</td>
-                          <td className="py-3 text-text-faint">{item.scope}</td>
+                          <td className="py-3 text-text-faint">{item.scope.replaceAll("Scope", "Охват")}</td>
                           <td className="py-3 text-right text-text">{formatKgCo2(Number(item.value_kg_co2_per_unit))}</td>
                         </tr>
                       ))}

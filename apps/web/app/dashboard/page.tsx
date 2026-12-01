@@ -64,7 +64,7 @@ export default function DashboardPage() {
           <StatTile label="Всего расчётов" value={calculations.length} />
           <StatTile label="Финализировано" value={finalized.length} />
           <StatTile
-            label="Средний PCF, кг CO₂-экв./ед."
+            label="Средний углеродный след, кг CO₂-экв./ед."
             value={averagePcf != null ? Math.round(averagePcf * 100) / 100 : null}
           />
         </div>

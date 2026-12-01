@@ -22,7 +22,7 @@ export function ScopeDiagram({ highlight = [] }: { highlight?: Box[] }) {
       viewBox="0 0 600 172"
       className="w-full"
       role="img"
-      aria-label="Схема: сырьё и транспорт — Scope 3 за пределами площадки, энергия — Scope 2, технологические выбросы на площадке — Scope 1"
+      aria-label="Схема: сырьё и транспорт — охват 3 за пределами площадки, энергия — охват 2, технологические выбросы на площадке — охват 1"
     >
       {/* Upstream (Scope 3) */}
       <g className={clsx("transition-opacity duration-150", dim("upstream"))}>
@@ -37,7 +37,7 @@ export function ScopeDiagram({ highlight = [] }: { highlight?: Box[] }) {
           strokeWidth={weight("upstream")}
         />
         <text x="78" y="60" textAnchor="middle" className="fill-cool text-[11px] font-medium">
-          Scope 3
+          Охват 3
         </text>
         <text x="78" y="80" textAnchor="middle" className="fill-text-secondary text-[12px]">
           Сырьё,
@@ -81,7 +81,7 @@ export function ScopeDiagram({ highlight = [] }: { highlight?: Box[] }) {
             strokeWidth={weight("scope1")}
           />
           <text x="244" y="68" textAnchor="middle" className="fill-accent text-[11px] font-medium">
-            Scope 1
+            Охват 1
           </text>
           <text x="244" y="88" textAnchor="middle" className="fill-text-secondary text-[12px]">
             Топливо,
@@ -103,7 +103,7 @@ export function ScopeDiagram({ highlight = [] }: { highlight?: Box[] }) {
             strokeWidth={weight("scope2")}
           />
           <text x="356" y="68" textAnchor="middle" className="fill-cool text-[11px] font-medium">
-            Scope 2
+            Охват 2
           </text>
           <text x="356" y="88" textAnchor="middle" className="fill-text-secondary text-[12px]">
             Электро-
@@ -129,7 +129,7 @@ export function ScopeDiagram({ highlight = [] }: { highlight?: Box[] }) {
           strokeWidth={weight("downstream")}
         />
         <text x="522" y="60" textAnchor="middle" className="fill-cool text-[11px] font-medium">
-          Scope 3
+          Охват 3
         </text>
         <text x="522" y="80" textAnchor="middle" className="fill-text-secondary text-[12px]">
           Транспорт,

@@ -37,7 +37,7 @@ export function MiniCalculator() {
           onChange={setEtsPrice}
         />
         <Slider
-          label="Наценка default-значения над фактом, %"
+          label="На сколько значение по умолчанию выше расчётного, %"
           value={defaultMarkupPct}
           min={0}
           max={150}
@@ -45,13 +45,13 @@ export function MiniCalculator() {
           onChange={setDefaultMarkupPct}
         />
         <p className="text-xs text-text-faint">
-          Параметры настраиваются; точная наценка default-значений и рыночная цена ETS изменяются во
+          Параметры настраиваются; разница между значениями по умолчанию из таблицы и расчётными выбросами и рыночная цена ETS изменяются во
           времени, это иллюстрация механизма, не прогноз.
         </p>
       </div>
       <div className="flex flex-col justify-center gap-4 lg:pl-8">
         <Row label="По факту (первичные данные)" value={`${formatNumber(actualCost)} €/т`} />
-        <Row label="По default-значению" value={`${formatNumber(defaultCost)} €/т`} />
+        <Row label="По значению по умолчанию из таблицы" value={`${formatNumber(defaultCost)} €/т`} />
         <div className="h-px bg-border" />
         <Row
           label="Переплата без первичных данных"

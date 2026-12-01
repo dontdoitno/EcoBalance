@@ -1,7 +1,7 @@
 /** All UI copy lives here, not hardcoded per-component (single locale for now; see ADR-0004). */
 export const dict = {
   nav: {
-    brand: "EcoBalance",
+    brand: "ЭкоБаланс",
     dashboard: "Расчёты",
     profile: "Профиль",
     login: "Войти",
@@ -10,9 +10,9 @@ export const dict = {
   },
   auth: {
     loginTitle: "Вход в систему",
-    loginSubtitle: "Войдите в свой аккаунт EcoBalance",
+    loginSubtitle: "Войдите в свой аккаунт ЭкоБаланс",
     registerTitle: "Регистрация",
-    registerSubtitle: "Создайте аккаунт в EcoBalance",
+    registerSubtitle: "Создайте аккаунт в ЭкоБаланс",
     email: "Email",
     password: "Пароль",
     companyName: "Название компании",
@@ -96,10 +96,10 @@ export const dict = {
   results: {
     title: "Результаты расчёта",
     subtitle: "Анализ углеродного следа и слабых мест",
-    pcfFull: "Общий углеродный след (Scope 1–3)",
+    pcfFull: "Общий углеродный след (охваты 1–3)",
     cbamEmbedded: "Встроенные выбросы CBAM",
     cbamNotApplicable: "CBAM не применим для этого продукта",
-    scopeBreakdown: "Разбивка по Scope",
+    scopeBreakdown: "Разбивка по охватам",
     hotspotsTitle: "Карта «слабых мест»",
     hotspotsSubtitle: "Вклад отдельных категорий в углеродный след",
     dataQuality: "Качество данных",
@@ -124,7 +124,7 @@ export const dict = {
   },
   reports: {
     title: "Отчёты",
-    pcfReport: "Отчёт PCF (ISO 14067)",
+    pcfReport: "Отчёт об углеродном следе продукта (ISO 14067)",
     cbamReport: "Отчёт CBAM",
     scenarioReport: "Отчёт по сценарию",
     downloadPdf: "PDF",
@@ -133,7 +133,7 @@ export const dict = {
     editParameters: "Редактировать параметры",
     boundary: "Границы системы",
     functionalUnit: "Функциональная единица",
-    gwpSet: "Набор GWP",
+    gwpSet: "Набор значений потенциала глобального потепления",
     allocationFactor: "Коэффициент аллокации",
     cbamNotApplicableTitle: "CBAM не применим",
     cbamFigureNote: "Прямые выбросы + энергия + прекурсоры",
