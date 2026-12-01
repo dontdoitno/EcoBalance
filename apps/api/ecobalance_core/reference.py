@@ -10,7 +10,7 @@ for this pass — see docs/methodology/emission-factors.md.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
@@ -57,6 +57,12 @@ class TransportFactor:
     source: str
     year: int
     is_demo: bool = True
+    fuel_factors: dict[str, Decimal] = field(default_factory=dict)
+
+    def emission_factor(self, fuel_id: str | None) -> Decimal:
+        if fuel_id is None:
+            return self.ef_kg_co2_per_tkm
+        return self.fuel_factors[fuel_id]
 
 
 @dataclass(frozen=True)
@@ -329,11 +335,113 @@ REGIONS: tuple[RegionFactor, ...] = (
 
 # --- Transport -----------------------------------------------------------
 TRANSPORT_MODES: tuple[TransportFactor, ...] = (
-    TransportFactor("truck", "Автомобильный транспорт", Decimal("0.162"), "demo", 2024),
-    TransportFactor("rail", "Железнодорожный транспорт", Decimal("0.022"), "demo", 2024),
-    TransportFactor("ship", "Морской транспорт", Decimal("0.015"), "demo", 2024),
+    TransportFactor(
+        "truck",
+        "Автомобильный транспорт",
+        Decimal("0.162"),
+        "demo",
+        2024,
+        fuel_factors={
+            "diesel": Decimal("0.162"),
+            "gasoline": Decimal("0.190"),
+            "lpg": Decimal("0.170"),
+            "cng": Decimal("0.150"),
+            "lng": Decimal("0.145"),
+            "biodiesel": Decimal("0.100"),
+            "electricity": Decimal("0.080"),
+            "hydrogen": Decimal("0.110"),
+        },
+    ),
+    TransportFactor(
+        "van_europe_south_america",
+        "Фургон до 3,5 т (Европа и Южная Америка)",
+        Decimal("0.842"),
+        "GLEC Framework v3.2, Module 2, Table 7 (diesel default)",
+        2025,
+        is_demo=False,
+        fuel_factors={
+            "diesel": Decimal("0.842"),
+            "gasoline": Decimal("1.007"),
+            "cng": Decimal("0.892"),
+            "lpg": Decimal("0.959"),
+        },
+    ),
+    TransportFactor(
+        "articulated_truck_europe_south_america",
+        "Дизельный автопоезд до 34 т (Европа и Южная Америка, смешанный груз)",
+        Decimal("0.124"),
+        "GLEC Framework v3.2, Module 2, Table 8 (diesel)",
+        2025,
+        is_demo=False,
+        fuel_factors={"diesel": Decimal("0.124")},
+    ),
+    TransportFactor(
+        "rail",
+        "Железнодорожный транспорт",
+        Decimal("0.022"),
+        "demo",
+        2024,
+        fuel_factors={"diesel": Decimal("0.030"), "electricity": Decimal("0.015")},
+    ),
+    TransportFactor(
+        "rail_eu",
+        "Железная дорога (ЕС, смешанный груз)",
+        Decimal("0.0184"),
+        "GLEC Framework v3.2, Module 2, European rail defaults and Tables 4–5",
+        2025,
+        is_demo=False,
+        fuel_factors={"diesel": Decimal("0.0307"), "electricity": Decimal("0.0108")},
+    ),
+    TransportFactor(
+        "ship",
+        "Морской транспорт",
+        Decimal("0.015"),
+        "demo",
+        2024,
+        fuel_factors={
+            "fuel_oil": Decimal("0.015"),
+            "lng": Decimal("0.013"),
+            "biofuel": Decimal("0.009"),
+            "methanol": Decimal("0.012"),
+            "ammonia": Decimal("0.010"),
+        },
+    ),
+    TransportFactor(
+        "bulk_carrier_under_10000",
+        "Балкер до 10 000 т дедвейта (судовой мазут)",
+        Decimal("0.0312"),
+        "GLEC Framework v3.2, Module 2, Table 14 (HFO, actual distance)",
+        2025,
+        is_demo=False,
+        fuel_factors={"fuel_oil": Decimal("0.0312")},
+    ),
     TransportFactor("river", "Речной транспорт", Decimal("0.031"), "demo", 2024),
-    TransportFactor("air", "Воздушный транспорт", Decimal("0.602"), "demo", 2024),
+    TransportFactor(
+        "air",
+        "Воздушный транспорт",
+        Decimal("0.602"),
+        "demo",
+        2024,
+        fuel_factors={"jet_fuel": Decimal("0.602"), "saf": Decimal("0.350")},
+    ),
+    TransportFactor(
+        "freighter_short_haul",
+        "Грузовой самолёт (рейс до 1 500 км)",
+        Decimal("1.516"),
+        "GLEC Framework v3.2, Module 2, air freight (short-haul freighter)",
+        2025,
+        is_demo=False,
+        fuel_factors={"jet_fuel": Decimal("1.516")},
+    ),
+    TransportFactor(
+        "freighter_long_haul",
+        "Грузовой самолёт (рейс от 1 500 км)",
+        Decimal("0.608"),
+        "GLEC Framework v3.2, Module 2, air freight (long-haul freighter)",
+        2025,
+        is_demo=False,
+        fuel_factors={"jet_fuel": Decimal("0.608")},
+    ),
     TransportFactor("pipeline", "Трубопроводный транспорт", Decimal("0.005"), "demo", 2024),
 )
 
