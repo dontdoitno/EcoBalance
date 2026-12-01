@@ -245,8 +245,8 @@ export default function CalculationWizardPage() {
             <div className="border-b border-border pb-5">
               <ScopeDiagram />
               <p className="mt-3 text-xs text-text-faint">
-                Сырьё и транспорт считаются за пределами площадки (Scope 3), энергия относится к Scope 2,
-                а сжигание топлива и технологические выбросы на площадке к Scope 1.
+                Сырьё и транспорт считаются за пределами площадки (охват 3), энергия относится к охвату 2,
+                а сжигание топлива и технологические выбросы на площадке к охвату 1.
               </p>
             </div>
             <div>
@@ -267,7 +267,7 @@ export default function CalculationWizardPage() {
                 <FieldHint>
                   {products?.find((p) => p.id === form.product_id)?.cbam_applicable
                     ? "Продукт входит в категории CBAM: после расчёта доступен отчёт CBAM."
-                    : "CBAM не применим к этому продукту, доступен PCF-отчёт."}
+                    : "CBAM не применим к этому продукту, доступен отчёт об углеродном следе продукта."}
                 </FieldHint>
               )}
             </div>
@@ -388,7 +388,7 @@ export default function CalculationWizardPage() {
             <div className="border-b border-border pb-5">
               <ScopeDiagram highlight={["upstream", "scope2"]} />
               <p className="mt-3 text-xs text-text-faint">
-                Сырьё относится к Scope 3 (за пределами площадки), электроэнергия к Scope 2.
+                Сырьё относится к охвату 3 (за пределами площадки), электроэнергия к охвату 2.
               </p>
             </div>
             <div>
@@ -489,7 +489,7 @@ export default function CalculationWizardPage() {
             <div className="border-b border-border pb-5">
               <ScopeDiagram highlight={["downstream"]} />
               <p className="mt-3 text-xs text-text-faint">
-                Транспорт готовой продукции и обращение с отходами тоже Scope 3, но не входят во
+                Транспорт готовой продукции и обращение с отходами тоже охват 3, но не входят во
                 встроенные выбросы CBAM.
               </p>
             </div>

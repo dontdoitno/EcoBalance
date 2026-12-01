@@ -110,13 +110,14 @@ def _cbamtrack_table(
         "indirect_emissions_t": round(indirect_t, 3),
         "total_embedded_emissions_t": round(embedded_t, 3),
         "emission_factor_source": (
-            "Default values (demo/unverified)"
+            "Значения по умолчанию из таблицы (без подтверждения)"
             if _has_demo_factors(result)
-            else "Verified (EU CBAM Guidance No.3 / IPCC 2006 GL)"
+            else (
+                "Подтверждённые значения (руководство ЕС по CBAM № 3 "
+                "и рекомендации МГЭИК 2006 года)"
+            )
         ),
-        "carbon_price_paid": (
-            f"{float(carbon_price_paid):.2f} €/t" if carbon_price_paid else "—"
-        ),
+        "carbon_price_paid": (f"{float(carbon_price_paid):.2f} €/т" if carbon_price_paid else "—"),
         "free_allocation_pct": f"{cbam_declarant['free_allocation_pct']}%",
     }
 
@@ -256,19 +257,21 @@ def render_cbam_xlsx(
     template_sheet = workbook.active
     assert template_sheet is not None
     template_sheet.title = "Шаблон отчёта"
-    template_sheet.append(["Field", "Value"])
-    template_sheet.append(["Declarant Name", table["declarant_name"]])
-    template_sheet.append(["EORI Number", table["eori_number"]])
-    template_sheet.append(["CN Code", table["cn_code"]])
-    template_sheet.append(["Product Description", table["product_description"]])
-    template_sheet.append(["Country of Origin", table["country_of_origin"]])
-    template_sheet.append(["Quantity (tonnes)", table["quantity_t"]])
-    template_sheet.append(["Direct Emissions (tCO2e)", table["direct_emissions_t"]])
-    template_sheet.append(["Indirect Emissions (tCO2e)", table["indirect_emissions_t"]])
-    template_sheet.append(["Total Embedded Emissions (tCO2e)", table["total_embedded_emissions_t"]])
-    template_sheet.append(["Emission Factor Source", table["emission_factor_source"]])
-    template_sheet.append(["Carbon Price Paid", table["carbon_price_paid"]])
-    template_sheet.append(["Free Allocation", table["free_allocation_pct"]])
+    template_sheet.append(["Поле", "Значение"])
+    template_sheet.append(["Наименование декларанта", table["declarant_name"]])
+    template_sheet.append(["Номер EORI", table["eori_number"]])
+    template_sheet.append(["Код товарной номенклатуры (CN)", table["cn_code"]])
+    template_sheet.append(["Описание продукции", table["product_description"]])
+    template_sheet.append(["Страна происхождения", table["country_of_origin"]])
+    template_sheet.append(["Количество, т", table["quantity_t"]])
+    template_sheet.append(["Прямые выбросы, т CO₂-экв.", table["direct_emissions_t"]])
+    template_sheet.append(["Косвенные выбросы, т CO₂-экв.", table["indirect_emissions_t"]])
+    template_sheet.append(
+        ["Суммарные встроенные выбросы, т CO₂-экв.", table["total_embedded_emissions_t"]]
+    )
+    template_sheet.append(["Источник коэффициентов выбросов", table["emission_factor_source"]])
+    template_sheet.append(["Уплаченная цена углерода", table["carbon_price_paid"]])
+    template_sheet.append(["Доля бесплатных квот", table["free_allocation_pct"]])
 
     installation = workbook.create_sheet("Товар и установка")
     installation.append(["Оператор установки", company_name])
@@ -282,17 +285,17 @@ def render_cbam_xlsx(
 
     emissions = workbook.create_sheet("Выбросы")
     emissions.append(["Компонент", "Значение, кг CO2-экв."])
-    emissions.append(["Прямые выбросы (Scope 1)", float(result["scope1_kg_co2_per_unit"])])
+    emissions.append(["Прямые выбросы (Охват 1)", float(result["scope1_kg_co2_per_unit"])])
     emissions.append(
-        ["Косвенные выбросы от электроэнергии (Scope 2)", float(result["scope2_kg_co2_per_unit"])]
+        ["Косвенные выбросы от электроэнергии (Охват 2)", float(result["scope2_kg_co2_per_unit"])]
     )
     upstream = next(
         (b["value_kg_co2_per_unit"] for b in result["breakdown"] if b["category"] == "upstream"), 0
     )
-    emissions.append(["Выбросы сырья-прекурсоров, суммарно (Scope 3, upstream)", float(upstream)])
+    emissions.append(["Выбросы сырья-прекурсоров, суммарно (охват 3)", float(upstream)])
     if result.get("cbam_embedded_kg_co2_per_unit") is not None:
         embedded = float(result["cbam_embedded_kg_co2_per_unit"])
-        emissions.append(["Встроенные удельные выбросы (CBAM embedded)", embedded])
+        emissions.append(["Встроенные удельные выбросы CBAM", embedded])
 
     precursors_sheet = workbook.create_sheet("Прекурсоры")
     precursors_sheet.append(
@@ -333,36 +336,41 @@ def render_result_xlsx(*, company_name: str, product_name: str, result: dict[str
     summary.title = "Результат"
     summary.append(["Компания", company_name])
     summary.append(["Продукт", product_name])
-    summary.append(["PCF (кг CO2-экв./ед.)", float(result["pcf_full_kg_co2_per_unit"])])
+    summary.append(
+        ["Углеродный след продукта (кг CO2-экв./ед.)", float(result["pcf_full_kg_co2_per_unit"])]
+    )
     if result.get("cbam_embedded_kg_co2_per_unit") is not None:
         summary.append(
-            ["CBAM embedded (кг CO2-экв./ед.)", float(result["cbam_embedded_kg_co2_per_unit"])]
+            [
+                "Встроенные выбросы CBAM (кг CO2-экв./ед.)",
+                float(result["cbam_embedded_kg_co2_per_unit"]),
+            ]
         )
-    summary.append(["Scope 1", float(result["scope1_kg_co2_per_unit"])])
-    summary.append(["Scope 2", float(result["scope2_kg_co2_per_unit"])])
-    summary.append(["Scope 3", float(result["scope3_kg_co2_per_unit"])])
+    summary.append(["Охват 1", float(result["scope1_kg_co2_per_unit"])])
+    summary.append(["Охват 2", float(result["scope2_kg_co2_per_unit"])])
+    summary.append(["Охват 3", float(result["scope3_kg_co2_per_unit"])])
 
     breakdown_sheet = workbook.create_sheet("Разбивка")
-    breakdown_sheet.append(["Категория", "Scope", "Значение, кг CO2-экв.", "Доля, %"])
+    breakdown_sheet.append(["Категория", "Охват", "Значение, кг CO2-экв.", "Доля, %"])
     for item in result["breakdown"]:
         breakdown_sheet.append(
             [
                 item["label"],
-                item["scope"],
+                item["scope"].replace("Scope", "Охват"),
                 float(item["value_kg_co2_per_unit"]),
                 float(item["percentage"]),
             ]
         )
 
-    hotspots_sheet = workbook.create_sheet("Hotspots")
-    hotspots_sheet.append(["Источник", "Scope", "Вклад, %", "Оценка"])
+    hotspots_sheet = workbook.create_sheet("Источники выбросов")
+    hotspots_sheet.append(["Источник", "Охват", "Вклад, %", "Оценка"])
     for hotspot in result["hotspots"]:
         hotspots_sheet.append(
             [
                 hotspot["label"],
-                hotspot["scope"],
+                hotspot["scope"].replace("Scope", "Охват"),
                 float(hotspot["contribution_pct"]),
-                hotspot["rating"],
+                _RATING_LABELS.get(hotspot["rating"], hotspot["rating"]),
             ]
         )
 

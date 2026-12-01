@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EcoBalance",
+  title: "ЭкоБаланс",
   description: "Расчёт углеродного следа химической продукции и отчёты CBAM",
 };
 

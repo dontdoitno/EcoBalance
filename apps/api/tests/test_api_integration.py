@@ -192,14 +192,14 @@ async def test_cbam_report_matches_cbamtrack_template(client: AsyncClient) -> No
     assert "Шаблон отчёта" in workbook.sheetnames
     rows = list(workbook["Шаблон отчёта"].iter_rows(values_only=True))
     fields = dict(rows[1:])
-    assert fields["Declarant Name"] == "CBAMtrack Co"
-    assert fields["EORI Number"] == "RU999888777"
-    assert fields["CN Code"] == "2814 10 000"
-    assert fields["Product Description"] == "Аммиак"
-    assert fields["Country of Origin"] == "Russia"
-    assert fields["Quantity (tonnes)"] == 250
-    assert fields["Carbon Price Paid"] == "12.50 €/t"
-    assert fields["Free Allocation"].endswith("%")
+    assert fields["Наименование декларанта"] == "CBAMtrack Co"
+    assert fields["Номер EORI"] == "RU999888777"
+    assert fields["Код товарной номенклатуры (CN)"] == "2814 10 000"
+    assert fields["Описание продукции"] == "Аммиак"
+    assert fields["Страна происхождения"] == "Russia"
+    assert fields["Количество, т"] == 250
+    assert fields["Уплаченная цена углерода"] == "12.50 €/т"
+    assert fields["Доля бесплатных квот"].endswith("%")
 
     pdf_response = await client.get(
         f"/reports/{calculation_id}", params={"report_type": "cbam", "report_format": "pdf"}
