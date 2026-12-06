@@ -108,7 +108,7 @@ jobs:
       - name: Build (strict)
         run: mkdocs build --strict -d site
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_DOCS_TO_PAGES == 'true'
         with:
           path: site
 
@@ -205,7 +205,7 @@ jobs:
           curl --fail --silent --show-error --retry 5 https://ecobalance-carbon.ru/api/health
 
   deploy-docs:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_DOCS_TO_PAGES == 'true'
     needs: [check-clean, api, web, docs]
     runs-on: ubuntu-latest
     permissions:

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Onest, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -9,16 +9,16 @@ import { Providers } from "./providers";
 // as Inter rather than a blocky geometric one) and JetBrains Mono (full
 // Cyrillic, a genuinely technical/measured face) stand in for them — see
 // docs/design/index.md for the substitution note.
-const onest = Onest({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600"],
+const onest = localFont({
+  src: "./fonts/onest.ttf",
+  weight: "100 900",
   variable: "--font-display",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono.ttf",
+  weight: "100 800",
   variable: "--font-outlier",
   display: "swap",
 });
