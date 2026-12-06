@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS base
 
 # WeasyPrint (PDF reports) needs these shared libs on Debian-based images.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -10,11 +10,20 @@ RUN pip install --no-cache-dir uv
 
 WORKDIR /app
 
-COPY pyproject.toml ./
-RUN uv sync --no-install-project
+COPY pyproject.toml uv.lock ./
 
+FROM base AS production
+RUN uv sync --locked --no-dev --no-install-project
 COPY . .
-RUN uv sync
+RUN uv sync --locked --no-dev
+
+EXPOSE 8000
+CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+FROM base AS development
+RUN uv sync --locked --no-install-project
+COPY . .
+RUN uv sync --locked
 
 EXPOSE 8000
 
