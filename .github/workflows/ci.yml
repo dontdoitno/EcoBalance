@@ -1,9 +1,13 @@
-name: CI
+name: CI/CD
 
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   check-clean:
@@ -33,21 +37,22 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql+asyncpg://ecobalance:ci-password@localhost:5432/ecobalance_test
+      DATABASE_URL: postgresql+asyncpg://ecobalance:ci-password@localhost:5432/ecobalance_test
     steps:
       - uses: actions/checkout@v4
-      - name: Install WeasyPrint system dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 \
-            libffi-dev shared-mime-info fonts-dejavu-core
+            libffi-dev shared-mime-info fonts-dejavu-core postgresql-client
       - name: Install uv
         uses: astral-sh/setup-uv@v3
         with:
           enable-cache: true
+      - run: uv python install 3.12
       - name: Install dependencies
-        run: uv sync --all-groups
+        run: uv sync --locked --python 3.12
       - name: Lint (ruff)
         run: uv run ruff check .
       - name: Types (mypy --strict on ecobalance_core, plain on app)
@@ -56,6 +61,13 @@ jobs:
           uv run mypy app
       - name: Tests (pytest — ecobalance_core + API integration)
         run: uv run pytest --cov=ecobalance_core
+      - name: Verify migrations on an empty database
+        env:
+          DATABASE_URL: postgresql+asyncpg://ecobalance:ci-password@localhost:5432/ecobalance_migrations
+          PGPASSWORD: ci-password
+        run: |
+          createdb -h localhost -U ecobalance ecobalance_migrations
+          uv run alembic upgrade head
 
   web:
     runs-on: ubuntu-latest
@@ -71,11 +83,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Lint (eslint)
         run: pnpm lint
       - name: Types (tsc)
         run: pnpm exec tsc --noEmit
+      - name: Build production web app
+        run: pnpm build
 
   docs:
     runs-on: ubuntu-latest
@@ -92,4 +106,117 @@ jobs:
           pymdown-extensions mkdocs-glightbox
           mkdocs-git-revision-date-localized-plugin mkdocs-swagger-ui-tag
       - name: Build (strict)
-        run: mkdocs build --strict
+        run: mkdocs build --strict -d site
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  publish-images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check-clean, api, web, docs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify production images
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL || '/api' }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          source="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          docker build --target production --label "$source" -t "$image-api:$GITHUB_SHA" apps/api
+          docker build --target production --build-arg NEXT_PUBLIC_API_BASE_URL \
+            --label "$source" -f apps/web/Dockerfile -t "$image-web:$GITHUB_SHA" .
+          docker run -d --name ecobalance-api -p 127.0.0.1:8000:8000 "$image-api:$GITHUB_SHA"
+          docker run -d --name ecobalance-web -p 127.0.0.1:3000:3000 "$image-web:$GITHUB_SHA"
+          curl --fail --silent --show-error --retry 10 --retry-connrefused http://localhost:8000/health
+          curl --fail --silent --show-error --retry 10 --retry-connrefused -o /dev/null http://localhost:3000/
+      - name: Publish images to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GHCR_TOKEN"
+          docker push "$image-api:$GITHUB_SHA"
+          docker push "$image-web:$GITHUB_SHA"
+
+  deploy-vds:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: publish-images
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ecobalance-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: https://ecobalance-carbon.ru
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Deploy production images
+        env:
+          VDS_SSH_KEY: ${{ secrets.VDS_SSH_KEY }}
+          VDS_KNOWN_HOSTS: ${{ secrets.VDS_KNOWN_HOSTS }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo "Skipping deployment because main has advanced."
+            exit 0
+          fi
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "${VDS_SSH_KEY:?Set VDS_SSH_KEY}" > "$ssh_dir/key"
+          printf '%s\n' "${VDS_KNOWN_HOSTS:?Set VDS_KNOWN_HOSTS}" > "$ssh_dir/known_hosts"
+          ssh_options=(-i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts")
+          target=ecobalance@45.159.249.81
+          scp "${ssh_options[@]}" compose.production.yml "$target:ecobalance/compose.production.yml"
+
+          deploy_script="$(cat <<'REMOTE'
+          set -euo pipefail
+          export IMAGE_REPOSITORY="$1" IMAGE_TAG="$2"
+          cd "$HOME/ecobalance"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          docker login ghcr.io -u "$3" --password-stdin
+          compose=(docker compose -f compose.production.yml)
+          "${compose[@]}" pull
+          "${compose[@]}" up -d --wait db
+          "${compose[@]}" run --rm --no-deps api /app/.venv/bin/alembic upgrade head
+          "${compose[@]}" up -d --wait --wait-timeout 120
+          REMOTE
+          )"
+          printf -v remote_command 'bash -c %q -- %q %q %q' \
+            "$deploy_script" "ghcr.io/${GITHUB_REPOSITORY,,}" "$GITHUB_SHA" "$GITHUB_ACTOR"
+          printf '%s\n' "$GH_TOKEN" | ssh "${ssh_options[@]}" "$target" "$remote_command"
+          curl --fail --silent --show-error --retry 5 --output /dev/null https://ecobalance-carbon.ru/
+          curl --fail --silent --show-error --retry 5 https://ecobalance-carbon.ru/api/health
+
+  deploy-docs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check-clean, api, web, docs]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

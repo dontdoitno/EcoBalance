@@ -10,3 +10,5 @@ apps/api/__pycache__
 .ruff_cache
 site
 .impeccable
+**/.env
+**/.env.*
