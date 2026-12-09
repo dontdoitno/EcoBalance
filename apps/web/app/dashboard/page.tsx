@@ -49,7 +49,7 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="mb-8 flex items-start justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-medium text-text">{dict.dashboard.title}</h1>
           <p className="mt-1 text-text-secondary">{dict.dashboard.subtitle}</p>
@@ -60,10 +60,11 @@ export default function DashboardPage() {
       </div>
 
       {!isLoading && !isError && calculations && calculations.length > 0 && (
-        <div className="mb-8 grid grid-cols-3 divide-x divide-border rounded-card border border-border">
+        <div className="mb-6 grid grid-cols-2 divide-border sm:mb-8 sm:grid-cols-3 sm:divide-x rounded-card border border-border">
           <StatTile label="Всего расчётов" value={calculations.length} />
-          <StatTile label="Финализировано" value={finalized.length} />
+          <StatTile className="border-l border-border sm:border-l-0" label="Финализировано" value={finalized.length} />
           <StatTile
+            className="col-span-2 border-t border-border sm:col-span-1 sm:border-t-0"
             label="Средний углеродный след, кг CO₂-экв./ед."
             value={averagePcf != null ? Math.round(averagePcf * 100) / 100 : null}
           />
@@ -101,8 +102,8 @@ export default function DashboardPage() {
         </Card>
       ) : (
         <div className="overflow-hidden rounded-card border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-bg-sunken text-xs text-text-faint">
+          <table className="w-full text-sm max-sm:block" role="table">
+            <thead className="max-sm:sr-only bg-bg-sunken text-xs text-text-faint">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">{dict.dashboard.columnName}</th>
                 <th className="px-4 py-3 text-left font-medium">{dict.dashboard.columnStatus}</th>
@@ -110,15 +111,15 @@ export default function DashboardPage() {
                 <th className="px-4 py-3 text-left font-medium">{dict.dashboard.columnCreated}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border bg-bg-raised">
+            <tbody role="rowgroup" className="max-sm:block divide-y divide-border bg-bg-raised">
               {calculations.map((calc) => (
-                <tr key={calc.id} className="transition-colors duration-150 hover:bg-bg-sunken">
-                  <td className="px-4 py-3">
-                    <Link href={`/calculations/${calc.id}`} className="font-medium text-text hover:text-accent">
+                <tr key={calc.id} role="row" className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:p-3 transition-colors duration-150 hover:bg-bg-sunken">
+                  <td role="cell" className="min-w-0 px-4 py-3 max-sm:p-0">
+                    <Link href={`/calculations/${calc.id}`} className="font-medium text-text [overflow-wrap:anywhere] hover:text-accent max-sm:flex max-sm:min-h-11 max-sm:items-center">
                       {calc.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" className="px-4 py-3 max-sm:self-center max-sm:p-0 max-sm:pl-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded border border-border px-2.5 py-0.5 text-xs font-medium ${
                         calc.status === "final"
@@ -129,10 +130,10 @@ export default function DashboardPage() {
                       {calc.status === "final" ? dict.dashboard.statusFinal : dict.dashboard.statusDraft}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-mono tabular-nums text-text">
+                  <td role="cell" className="px-4 py-3 max-sm:p-0 max-sm:pr-2 font-mono tabular-nums text-text">
                     {calc.pcf_full_kg_co2_per_unit != null ? formatKgCo2(calc.pcf_full_kg_co2_per_unit) : "Не рассчитан"}
                   </td>
-                  <td className="px-4 py-3 text-text-faint">{formatDate(calc.created_at)}</td>
+                  <td role="cell" className="px-4 py-3 max-sm:p-0 text-text-faint">{formatDate(calc.created_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -143,11 +144,11 @@ export default function DashboardPage() {
   );
 }
 
-function StatTile({ label, value }: { label: string; value: number | null }) {
+function StatTile({ label, value, className = "" }: { label: string; value: number | null; className?: string }) {
   return (
-    <div className="p-6">
+    <div className={`min-w-0 p-3 sm:p-6 ${className}`}>
       <p className="text-sm text-text-secondary">{label}</p>
-      <p className="mt-2 font-mono text-3xl tabular-nums text-text">
+      <p className="mt-2 font-mono text-2xl tabular-nums [overflow-wrap:anywhere] sm:text-3xl text-text">
         {value != null ? <NumberTicker value={value} /> : "—"}
       </p>
     </div>

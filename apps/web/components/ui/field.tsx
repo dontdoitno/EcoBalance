@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 const fieldBaseClass =
-  "w-full min-h-[44px] rounded-pill border border-border bg-bg-sunken px-3 py-2 text-sm text-text outline-none transition-colors duration-150 placeholder:text-text-faint focus:border-accent disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full min-w-0 min-h-[44px] rounded-pill border border-border bg-bg-sunken px-3 py-2 text-base text-text md:text-sm outline-none transition-colors duration-150 placeholder:text-text-faint focus:border-accent disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
@@ -13,7 +13,7 @@ export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: st
 }
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={clsx(fieldBaseClass, className)} {...props} />;
+  return <input inputMode={props.type === "number" ? "decimal" : undefined} className={clsx(fieldBaseClass, className)} {...props} />;
 }
 
 export function Select({

@@ -45,20 +45,20 @@ export default function LandingPage() {
   return (
     <div className="bg-bg">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-2 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-pill bg-accent text-sm font-medium text-accent-on">
               Э
             </span>
             <span className="text-[15px] font-medium text-text">ЭкоБаланс</span>
           </div>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm font-medium text-text-secondary hover:text-text">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link href="/login" className="inline-flex min-h-11 items-center text-sm font-medium text-text-secondary hover:text-text">
               Войти
             </Link>
             <Link
               href="/register"
-              className="rounded-pill bg-accent px-4 py-2 text-sm font-medium text-accent-on transition-colors duration-150 hover:brightness-110"
+              className="rounded-pill bg-accent px-2.5 py-3 text-sm sm:px-4 font-medium text-accent-on transition-colors duration-150 hover:brightness-110"
             >
               Начать бесплатно
             </Link>
@@ -69,9 +69,9 @@ export default function LandingPage() {
       {/* Hero — a Reading: the number this tool exists to replace, struck,
           beside the number it produces instead. */}
       <section className="border-b border-border">
-        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:gap-12 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
-            <h1 className="text-5xl font-medium leading-[1.05] tracking-[-0.03em] text-text sm:text-6xl">
+            <h1 className="text-[clamp(2rem,8vw,3rem)] font-medium leading-[1.05] tracking-[-0.03em] text-text sm:text-6xl">
               Точный расчёт вашего углеродного следа
             </h1>
             <p className="mt-6 max-w-xl text-lg text-text-secondary">
@@ -80,7 +80,7 @@ export default function LandingPage() {
               когда у импортёра нет верифицированных первичных данных. ЭкоБаланс считает охваты 1, 2 и 3 по
               методике оценки жизненного цикла (ISO 14067) и формирует отчёт CBAM за минуты.
             </p>
-            <div className="mt-10 flex gap-4">
+            <div className="mt-7 flex flex-wrap gap-3 sm:mt-10 sm:gap-4">
               <Link
                 href="/register"
                 className="rounded-pill bg-accent px-6 py-3 text-sm font-medium text-accent-on transition-colors duration-150 hover:brightness-110"
@@ -96,14 +96,14 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="rounded-card border border-border bg-bg-raised p-8">
+          <div className="rounded-card border border-border bg-bg-raised p-4 sm:p-8">
             <p className="text-sm text-text-secondary">Значение по умолчанию из таблицы (без первичных данных)</p>
             <p className="mt-2 font-mono text-3xl tabular-nums text-text-faint line-through">
               6,0 т CO₂-экв./т
             </p>
             <div className="my-6 h-px bg-border" />
             <p className="text-sm text-text-secondary">По факту, через ЭкоБаланс</p>
-            <p className="mt-2 font-mono text-5xl tabular-nums text-accent">3,38 т CO₂-экв./т</p>
+            <p className="mt-2 font-mono text-[clamp(1.75rem,6vw,3rem)] tabular-nums text-accent">3,38 т CO₂-экв./т</p>
             <p className="mt-4 text-xs text-text-faint">
               аммиак, паровой риформинг · рассчитано ядром ЭкоБаланс на демо-коэффициентах
             </p>
@@ -113,7 +113,7 @@ export default function LandingPage() {
 
       {/* Problem */}
       <section className="border-b border-border bg-bg-sunken">
-        <div className="mx-auto max-w-5xl px-6 py-20">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
           <h2 className="text-3xl font-medium text-text">
             Без первичных данных: завышенные выбросы и завышенная стоимость квот
           </h2>
@@ -130,17 +130,17 @@ export default function LandingPage() {
 
       {/* How it works — a trail, not icon cards */}
       <section className="border-b border-border">
-        <div className="mx-auto max-w-5xl px-6 py-20">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
           <h2 className="text-3xl font-medium text-text">Как это работает</h2>
           <div className="mt-10 border-t border-text">
             {STEPS.map((step, index) => (
               <div
                 key={step.title}
-                className="grid grid-cols-[2.5rem_1fr] gap-4 border-b border-border py-6 sm:grid-cols-[2.5rem_14rem_1fr]"
+                className="grid grid-cols-[2.5rem_1fr] gap-x-3 gap-y-2 border-b border-border py-5 sm:gap-4 sm:py-6 sm:grid-cols-[2.5rem_14rem_1fr]"
               >
                 <span className="font-mono text-sm text-text-faint">{String(index + 1).padStart(2, "0")}</span>
                 <h3 className="font-medium text-text">{step.title}</h3>
-                <p className="text-sm leading-relaxed text-text-secondary">{step.body}</p>
+                <p className="col-start-2 text-sm leading-relaxed text-text-secondary sm:col-start-3">{step.body}</p>
               </div>
             ))}
           </div>
@@ -149,7 +149,7 @@ export default function LandingPage() {
 
       {/* Real example — a Reading */}
       <section className="border-b border-border bg-bg-sunken">
-        <div className="mx-auto max-w-5xl px-6 py-20">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20">
           <h2 className="text-3xl font-medium text-text">Реальный пример расчёта</h2>
           <p className="mt-3 max-w-2xl text-text-secondary">
             Аммиак, паровой риформинг природного газа. Числа ниже: реальный вывод расчётного
@@ -170,7 +170,7 @@ export default function LandingPage() {
 
       {/* Standards */}
       <section className="border-b border-border">
-        <div className="mx-auto max-w-5xl px-6 py-16 text-center">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16 text-center">
           <p className="text-sm text-text-faint">Методика основана на</p>
           <div className="mt-5 flex flex-wrap justify-center gap-x-8 gap-y-3">
             {STANDARDS.map((standard) => (
@@ -184,16 +184,16 @@ export default function LandingPage() {
 
       {/* FAQ */}
       <section className="border-b border-border bg-bg-sunken">
-        <div className="mx-auto max-w-3xl px-6 py-20">
+        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-20">
           <h2 className="text-3xl font-medium text-text">Вопросы</h2>
           <div className="mt-8 divide-y divide-border">
             {FAQ.map((item) => (
-              <details key={item.q} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-text">
+              <details key={item.q} className="group">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium text-text">
                   {item.q}
                   <span className="text-text-faint motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed text-text-secondary">{item.a}</p>
+                <p className="pb-4 text-sm leading-relaxed text-text-secondary">{item.a}</p>
               </details>
             ))}
           </div>
@@ -202,7 +202,7 @@ export default function LandingPage() {
 
       {/* CTA */}
       <section>
-        <div className="mx-auto max-w-5xl px-6 py-20 text-center">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-20 text-center">
           <h2 className="text-3xl font-medium text-text">Готовы посчитать свой продукт?</h2>
           <p className="mt-3 text-text-secondary">
             Регистрация занимает минуту. Первый расчёт, в быстром режиме, без заполнения всех разделов.
@@ -217,7 +217,7 @@ export default function LandingPage() {
       </section>
 
       <footer className="border-t border-border">
-        <div className="mx-auto max-w-5xl px-6 py-10 text-sm text-text-faint">
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 text-sm text-text-faint">
           © 2026 ЭкоБаланс. Рабочий прототип. Коэффициенты выбросов в демо-версии иллюстративны.
         </div>
       </footer>
@@ -237,7 +237,7 @@ function ExampleStat({
   accent?: boolean;
 }) {
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <p className="text-sm text-text-secondary">{label}</p>
       <p className={`mt-2 font-mono text-3xl tabular-nums ${accent ? "text-accent" : "text-text"}`}>
         {value}

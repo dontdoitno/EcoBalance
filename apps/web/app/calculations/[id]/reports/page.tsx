@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/app-shell";
+import { ScopeBreakdownList } from "@/components/scope-breakdown-list";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RatingBadge } from "@/components/ui/rating-badge";
@@ -70,7 +71,7 @@ function ReportHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
       <h2 className="text-lg font-medium text-text">{title}</h2>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {(["pdf", "xlsx", "json"] as ReportFormat[]).map((format) => (
           <Button
             key={format}
@@ -93,7 +94,9 @@ function ScopeChart({ result }: { result: CalculationResult }) {
     rating: result.hotspots.find((h) => h.category === item.category)?.rating ?? "low",
   }));
   return (
-    <div className="mt-6 h-56">
+    <>
+    <ScopeBreakdownList entries={chartData} />
+    <div className="mt-6 hidden h-56 sm:block">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={chartData} layout="vertical" margin={{ left: 24 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--color-border)" />
@@ -125,33 +128,36 @@ function ScopeChart({ result }: { result: CalculationResult }) {
         </BarChart>
       </ResponsiveContainer>
     </div>
+    </>
   );
 }
 
 function HotspotsTable({ result }: { result: CalculationResult }) {
   return (
-    <table className="mt-5 w-full text-sm">
-      <thead className="text-xs text-text-faint">
-        <tr>
-          <th className="pb-2 text-left font-medium">Источник</th>
-          <th className="pb-2 text-left font-medium">Охват</th>
-          <th className="pb-2 text-left font-medium">Вклад</th>
-          <th className="pb-2 text-left font-medium">Оценка</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border">
-        {result.hotspots.map((hotspot) => (
-          <tr key={hotspot.category}>
-            <td className="py-3 font-medium text-text">{hotspot.label}</td>
-            <td className="py-3 text-text-faint">{hotspot.scope.replaceAll("Scope", "Охват")}</td>
-            <td className="py-3 text-text">{formatPercent(hotspot.contribution_pct)}</td>
-            <td className="py-3">
-              <RatingBadge rating={hotspot.rating} />
-            </td>
+    <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Источники выбросов">
+      <table className="mt-5 w-full text-sm min-w-[21rem]">
+        <thead className="text-xs text-text-faint">
+          <tr>
+            <th className="pb-2 text-left font-medium">Источник</th>
+            <th className="pb-2 text-left font-medium">Охват</th>
+            <th className="pb-2 text-left font-medium">Вклад</th>
+            <th className="pb-2 text-left font-medium">Оценка</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {result.hotspots.map((hotspot) => (
+            <tr key={hotspot.category}>
+              <td className="py-3 font-medium text-text">{hotspot.label}</td>
+              <td className="py-3 text-text-faint">{hotspot.scope.replaceAll("Scope", "Охват")}</td>
+              <td className="py-3 text-text">{formatPercent(hotspot.contribution_pct)}</td>
+              <td className="py-3">
+                <RatingBadge rating={hotspot.rating} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -221,7 +227,7 @@ function ReportsContent() {
   async function download(type: ReportType, format: ReportFormat) {
     const key = `${type}-${format}`;
     setDownloading(key);
-    const url = new URL(`${API_BASE_URL}/reports/${params.id}`);
+    const url = new URL(`${API_BASE_URL}/reports/${params.id}`, window.location.origin);
     url.searchParams.set("report_type", type);
     url.searchParams.set("report_format", format);
     if (type === "scenario" && scenarioId) url.searchParams.set("scenario_id", scenarioId);
@@ -262,7 +268,7 @@ function ReportsContent() {
       </div>
 
       {isLoading ? (
-        <div className="grid max-w-3xl gap-6">
+        <div className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />
         </div>
@@ -271,7 +277,7 @@ function ReportsContent() {
           <p className="text-text-secondary">Расчёт ещё не выполнен.</p>
         </Card>
       ) : (
-        <div className="grid max-w-3xl gap-6">
+        <div className="grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6">
           <Card>
             <ReportHeader title={dict.reports.pcfReport} type="pcf" downloading={downloading} onDownload={download} />
             {result.data_quality_flags.some((f) => f.code === "demo_factors") && (
@@ -279,7 +285,7 @@ function ReportsContent() {
                 {dict.common.demoDataBanner}
               </div>
             )}
-            <p className="mt-5 font-mono text-4xl tabular-nums text-text">
+            <p className="mt-5 font-mono text-2xl tabular-nums [overflow-wrap:anywhere] sm:text-4xl text-text">
               <NumberTicker value={Number(result.pcf_full_kg_co2_per_unit)} /> кг CO₂-экв.
             </p>
             <p className="mt-1 text-sm text-text-faint">на {result.functional_unit} продукта</p>
@@ -292,7 +298,7 @@ function ReportsContent() {
             <ReportHeader title={dict.reports.cbamReport} type="cbam" downloading={downloading} onDownload={download} />
             {result.cbam_applicable && result.cbam_embedded_kg_co2_per_unit ? (
               <>
-                <p className="mt-5 font-mono text-4xl tabular-nums text-cool">
+                <p className="mt-5 font-mono text-2xl tabular-nums [overflow-wrap:anywhere] sm:text-4xl text-cool">
                   <NumberTicker value={Number(result.cbam_embedded_kg_co2_per_unit)} /> кг CO₂-экв.
                 </p>
                 <p className="mt-1 text-sm text-text-faint">{dict.reports.cbamFigureNote}</p>
@@ -329,63 +335,69 @@ function ReportsContent() {
                   return (
                     <div className="mt-5 border-t border-border pt-4">
                       <p className="text-xs text-text-faint">Шаблон отчёта (формат cbamtrack.com)</p>
-                      <table className="mt-2 w-full text-sm">
+                      <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Поля шаблона отчёта">
+                        <table className="mt-2 w-full text-sm min-w-[21rem]">
+                          <tbody className="divide-y divide-border">
+                            {rows.map(([field, value]) => (
+                              <tr key={field}>
+                                <td className="py-2 text-text-faint">{field}</td>
+                                <td className="py-2 text-right text-text">{value}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
+                <MetaRow result={result} />
+                <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Компоненты выбросов">
+                  <table className="mt-5 w-full text-sm min-w-[21rem]">
+                    <thead className="text-xs text-text-faint">
+                      <tr>
+                        <th className="pb-2 text-left font-medium">Компонент</th>
+                        <th className="pb-2 text-left font-medium">Охват</th>
+                        <th className="pb-2 text-right font-medium">Значение, кг CO₂-экв.</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {result.breakdown
+                        .filter((item) => item.category !== "transport" && item.category !== "waste")
+                        .map((item) => (
+                          <tr key={item.category}>
+                            <td className="py-3 font-medium text-text">{item.label}</td>
+                            <td className="py-3 text-text-faint">{item.scope.replaceAll("Scope", "Охват")}</td>
+                            <td className="py-3 text-right text-text">{formatKgCo2(Number(item.value_kg_co2_per_unit))}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+                {result.processes.length > 1 && (
+                  <div className="mt-5 border-t border-border pt-4">
+                    <p className="text-xs text-text-faint">Маршруты производства (усреднено по доле выпуска)</p>
+                    <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Маршруты производства">
+                      <table className="mt-2 w-full text-sm min-w-[21rem]">
+                        <thead className="text-xs text-text-faint">
+                          <tr>
+                            <th className="pb-2 text-left font-medium">Маршрут</th>
+                            <th className="pb-2 text-right font-medium">Доля, %</th>
+                            <th className="pb-2 text-right font-medium">Коэффициент</th>
+                          </tr>
+                        </thead>
                         <tbody className="divide-y divide-border">
-                          {rows.map(([field, value]) => (
-                            <tr key={field}>
-                              <td className="py-2 text-text-faint">{field}</td>
-                              <td className="py-2 text-right text-text">{value}</td>
+                          {result.processes.map((process) => (
+                            <tr key={process.route_id}>
+                              <td className="py-2 text-text">{process.route_name}</td>
+                              <td className="py-2 text-right text-text">{process.output_share_pct}</td>
+                              <td className="py-2 text-right text-text-faint">
+                                {process.used_override ? "свой коэффициент" : "расчётный"}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                  );
-                })()}
-                <MetaRow result={result} />
-                <table className="mt-5 w-full text-sm">
-                  <thead className="text-xs text-text-faint">
-                    <tr>
-                      <th className="pb-2 text-left font-medium">Компонент</th>
-                      <th className="pb-2 text-left font-medium">Охват</th>
-                      <th className="pb-2 text-right font-medium">Значение, кг CO₂-экв.</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {result.breakdown
-                      .filter((item) => item.category !== "transport" && item.category !== "waste")
-                      .map((item) => (
-                        <tr key={item.category}>
-                          <td className="py-3 font-medium text-text">{item.label}</td>
-                          <td className="py-3 text-text-faint">{item.scope.replaceAll("Scope", "Охват")}</td>
-                          <td className="py-3 text-right text-text">{formatKgCo2(Number(item.value_kg_co2_per_unit))}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-                {result.processes.length > 1 && (
-                  <div className="mt-5 border-t border-border pt-4">
-                    <p className="text-xs text-text-faint">Маршруты производства (усреднено по доле выпуска)</p>
-                    <table className="mt-2 w-full text-sm">
-                      <thead className="text-xs text-text-faint">
-                        <tr>
-                          <th className="pb-2 text-left font-medium">Маршрут</th>
-                          <th className="pb-2 text-right font-medium">Доля, %</th>
-                          <th className="pb-2 text-right font-medium">Коэффициент</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {result.processes.map((process) => (
-                          <tr key={process.route_id}>
-                            <td className="py-2 text-text">{process.route_name}</td>
-                            <td className="py-2 text-right text-text">{process.output_share_pct}</td>
-                            <td className="py-2 text-right text-text-faint">
-                              {process.used_override ? "свой коэффициент" : "расчётный"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
                   </div>
                 )}
               </>
@@ -405,7 +417,7 @@ function ReportsContent() {
               ) : (
                 <>
                   <div className="mt-5 space-y-2 text-sm">
-                    <div className="flex justify-between">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
                       <span className="text-text-secondary">{dict.scenarios.reduction}</span>
                       <span className="text-status-low-fg">
                         −
@@ -416,7 +428,7 @@ function ReportsContent() {
                       </span>
                     </div>
                     {scenario.delta_cbam_embedded_kg_co2_per_unit != null && (
-                      <div className="flex justify-between">
+                      <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
                         <span className="text-text-secondary">{dict.results.cbamEmbedded}</span>
                         <span className="text-status-low-fg">
                           −

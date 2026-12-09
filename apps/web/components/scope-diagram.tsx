@@ -16,11 +16,28 @@ export function ScopeDiagram({ highlight = [] }: { highlight?: Box[] }) {
   const dim = (box: Box) => (isOn(box) ? "opacity-100" : "opacity-40");
   const fill = (box: Box, token: string) => (highlight.includes(box) ? `var(${token})` : "none");
   const weight = (box: Box) => (highlight.includes(box) ? 1.5 : 1);
+  const stages = [
+    { box: "upstream", scope: "Охват 3", label: "Сырьё, добыча и производство" },
+    { box: "scope1", scope: "Охват 1", label: "Топливо и процессы на площадке" },
+    { box: "scope2", scope: "Охват 2", label: "Электроэнергия на площадке" },
+    { box: "downstream", scope: "Охват 3", label: "Транспорт и отходы" },
+  ] as const;
 
   return (
+    <>
+    <ol className="divide-y divide-border text-sm sm:hidden" aria-label="Источники выбросов по охватам">
+      {stages.map(({ box, scope, label }) => (
+        <li key={box} className="flex items-baseline gap-2 py-2">
+          <span className={clsx("shrink-0 font-medium", isOn(box) ? "text-accent" : "text-text-faint")}>
+            {scope}
+          </span>
+          <span className={isOn(box) ? "text-text" : "text-text-secondary"}>{label}</span>
+        </li>
+      ))}
+    </ol>
     <svg
       viewBox="0 0 600 172"
-      className="w-full"
+      className="hidden w-full sm:block"
       role="img"
       aria-label="Схема: сырьё и транспорт — охват 3 за пределами площадки, энергия — охват 2, технологические выбросы на площадке — охват 1"
     >
@@ -145,5 +162,6 @@ export function ScopeDiagram({ highlight = [] }: { highlight?: Box[] }) {
         </marker>
       </defs>
     </svg>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/app-shell";
@@ -74,6 +74,7 @@ export default function CalculationWizardPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const stepIndicator = useRef<HTMLOListElement>(null);
   const [form, setForm] = useState<WizardForm>(EMPTY_FORM);
   const [error, setError] = useState<string | null>(null);
 
@@ -184,9 +185,11 @@ export default function CalculationWizardPage() {
   function next() {
     patchMutation.mutate();
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    stepIndicator.current?.scrollIntoView({ block: "start" });
   }
   function back() {
     setStep((s) => Math.max(s - 1, 0));
+    stepIndicator.current?.scrollIntoView({ block: "start" });
   }
 
   const isStepValid =
@@ -212,9 +215,9 @@ export default function CalculationWizardPage() {
         <p className="mt-1 text-text-secondary">{dict.wizard.subtitle}</p>
       </div>
 
-      <ol className="mb-8 flex items-center gap-2">
+      <ol ref={stepIndicator} className="mb-2 flex scroll-mt-4 items-center gap-2 sm:mb-8">
         {STEPS.map((label, index) => (
-          <li key={label} className="flex flex-1 items-center gap-2">
+          <li key={label} aria-current={index === step ? "step" : undefined} className="flex flex-1 items-center gap-2 last:flex-none">
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium ${
                 index <= step ? "bg-accent text-accent-on" : "bg-bg-sunken text-text-faint"
@@ -222,13 +225,14 @@ export default function CalculationWizardPage() {
             >
               {index + 1}
             </span>
-            <span className={`text-sm ${index === step ? "font-medium text-text" : "text-text-faint"}`}>
+            <span className={`sr-only text-sm sm:not-sr-only ${index === step ? "font-medium text-text" : "text-text-faint"}`}>
               {label}
             </span>
             {index < STEPS.length - 1 && <span className="h-px flex-1 bg-border" />}
           </li>
         ))}
       </ol>
+      <p className="mb-5 text-sm font-medium text-text sm:hidden" aria-hidden="true">{STEPS[step]}</p>
 
       <Card className="min-h-[360px]">
         {isDetailLoading ? (
@@ -290,7 +294,7 @@ export default function CalculationWizardPage() {
             )}
             {form.processes.map((process, index) => (
               <div key={index} className="space-y-3 rounded-lg border border-border p-3">
-                <div className="flex items-end gap-3">
+                <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end sm:gap-3">
                   <Select
                     value={process.route_id}
                     onChange={(e) => {
@@ -310,7 +314,7 @@ export default function CalculationWizardPage() {
                     type="number"
                     step="0.1"
                     placeholder={dict.wizard.routeShare}
-                    className="w-40"
+                    className="sm:w-40"
                     value={process.output_share_pct}
                     onChange={(e) => {
                       const processes = [...form.processes];
@@ -358,7 +362,7 @@ export default function CalculationWizardPage() {
                 {dict.wizard.addRoute}
               </Button>
             )}
-            <div className="grid grid-cols-2 gap-3 border-t border-border pt-5">
+            <div className="grid gap-3 border-t sm:grid-cols-2 border-border pt-5">
               <div>
                 <Label htmlFor="actual_output_t">{dict.wizard.actualOutput}</Label>
                 <Input
@@ -395,7 +399,7 @@ export default function CalculationWizardPage() {
               <Label>{dict.wizard.rawMaterial}</Label>
               <div className="space-y-3">
                 {form.raw_materials.map((row, index) => (
-                  <div key={index} className="flex items-end gap-3">
+                  <div key={index} className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end sm:gap-3">
                     <Select
                       value={row.material_id}
                       onChange={(e) => {
@@ -415,7 +419,7 @@ export default function CalculationWizardPage() {
                       type="number"
                       step="0.01"
                       placeholder={dict.wizard.rawMaterialAmount}
-                      className="w-48"
+                      className="sm:w-48"
                       value={row.quantity_t_per_unit}
                       onChange={(e) => {
                         const raw_materials = [...form.raw_materials];
@@ -503,7 +507,7 @@ export default function CalculationWizardPage() {
                   ? dict.wizard.transportFuelPathwayHint
                   : undefined;
               return (
-                <div key={index} className="flex flex-wrap items-end gap-3">
+                <div key={index} className="flex flex-wrap items-end gap-3 border-b border-border pb-3 last:border-0 sm:pb-0">
                   <Select
                     value={leg.mode_id}
                     onChange={(e) => {
@@ -553,7 +557,7 @@ export default function CalculationWizardPage() {
                   <Input
                     type="number"
                     placeholder={dict.wizard.transportDistance}
-                    className="w-32"
+                    className="sm:w-32"
                     value={leg.distance_km}
                     onChange={(e) => {
                       const transport = [...form.transport];
@@ -564,7 +568,7 @@ export default function CalculationWizardPage() {
                   <Input
                     type="number"
                     placeholder={dict.wizard.transportMass}
-                    className="w-32"
+                    className="sm:w-32"
                     value={leg.mass_t_per_unit}
                     onChange={(e) => {
                       const transport = [...form.transport];
@@ -652,7 +656,7 @@ export default function CalculationWizardPage() {
         )}
       </Card>
 
-      <div className="mt-6 flex justify-between">
+      <div className="mt-6 flex flex-wrap justify-between gap-3">
         <Button variant="secondary" onClick={back} disabled={step === 0}>
           {dict.wizard.back}
         </Button>
@@ -673,9 +677,9 @@ export default function CalculationWizardPage() {
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between border-b border-border pb-2">
+    <div className="flex flex-col gap-1 border-b border-border pb-2 sm:flex-row sm:justify-between sm:gap-3">
       <span className="text-text-secondary">{label}</span>
-      <span className="font-medium text-text">{value}</span>
+      <span className="min-w-0 break-words font-medium text-text">{value}</span>
     </div>
   );
 }

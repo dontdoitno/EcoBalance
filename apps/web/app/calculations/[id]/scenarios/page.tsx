@@ -94,28 +94,27 @@ export default function ScenariosPage() {
         <p className="mt-1 text-text-secondary">{dict.scenarios.subtitle}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-3">
           {catalog &&
             Object.entries(catalog).map(([id, measure]) => (
               <Card
                 key={id}
-                className={`cursor-pointer transition-colors duration-150 ${
+                className={`!p-0 transition-colors duration-150 ${
                   selected.includes(id) ? "border-accent bg-accent-soft" : ""
                 }`}
-                onClick={() => toggle(id)}
               >
-                <div className="flex items-start gap-3">
+                <label className="flex cursor-pointer items-start gap-3 p-4 sm:p-6">
                   <input
                     type="checkbox"
                     checked={selected.includes(id)}
                     onChange={() => toggle(id)}
-                    className="mt-1 h-4 w-4 accent-accent"
+                    className="mt-1 h-4 w-4 shrink-0 accent-accent"
                   />
                   <div>
                     <p className="font-medium text-text">{measure.title}</p>
                     <p className="mt-1 text-sm text-text-secondary">{measure.scope.replaceAll("Scope", "Охват")}</p>
-                    <div className="mt-2 flex gap-4 text-xs text-text-faint">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-faint">
                       <span>
                         {dict.scenarios.complexity}: {measure.complexity_label}
                       </span>
@@ -124,7 +123,7 @@ export default function ScenariosPage() {
                       </span>
                     </div>
                   </div>
-                </div>
+                </label>
               </Card>
             ))}
           {selected.length > 0 && (
@@ -135,7 +134,7 @@ export default function ScenariosPage() {
           {error && <p className="text-sm text-status-critical-fg">{error}</p>}
         </div>
 
-        <div>
+        <div className="min-w-0">
           {scenarioMutation.isPending && !result ? (
             <Card>
               <Skeleton className="h-56" />
@@ -185,43 +184,45 @@ export default function ScenariosPage() {
               </div>
 
               <div className="mt-6 overflow-hidden rounded border border-border">
-                <table className="w-full text-sm">
-                  <thead className="bg-bg-sunken text-xs text-text-faint">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-medium">Статья</th>
-                      <th className="px-3 py-2 text-right font-medium">{dict.scenarios.before}</th>
-                      <th className="px-3 py-2 text-right font-medium">{dict.scenarios.after}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {diffRows.map((row) => {
-                      const delta = row.before - row.after;
-                      return (
-                        <tr
-                          key={row.label}
-                          className={
-                            delta > 0 ? "bg-status-low-bg" : delta < 0 ? "bg-status-critical-bg" : undefined
-                          }
-                        >
-                          <td className="px-3 py-2 text-text">{row.label}</td>
-                          <td className="px-3 py-2 text-right text-text-faint line-through">
-                            <span className="font-mono tabular-nums">{formatKgCo2(row.before)}</span>
-                          </td>
-                          <td className="px-3 py-2 text-right text-text">
-                            <span className="font-mono tabular-nums">
-                              <NumberTicker value={row.after} />
-                            </span>{" "}
-                            кг CO₂-экв.
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Выбросы до и после изменений">
+                  <table className="w-full text-sm min-w-[21rem]">
+                    <thead className="bg-bg-sunken text-xs text-text-faint">
+                      <tr>
+                        <th className="px-3 py-2 text-left font-medium">Статья</th>
+                        <th className="px-3 py-2 text-right font-medium">{dict.scenarios.before}</th>
+                        <th className="px-3 py-2 text-right font-medium">{dict.scenarios.after}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {diffRows.map((row) => {
+                        const delta = row.before - row.after;
+                        return (
+                          <tr
+                            key={row.label}
+                            className={
+                              delta > 0 ? "bg-status-low-bg" : delta < 0 ? "bg-status-critical-bg" : undefined
+                            }
+                          >
+                            <td className="px-3 py-2 text-text">{row.label}</td>
+                            <td className="px-3 py-2 text-right text-text-faint line-through">
+                              <span className="font-mono tabular-nums">{formatKgCo2(row.before)}</span>
+                            </td>
+                            <td className="px-3 py-2 text-right text-text">
+                              <span className="font-mono tabular-nums">
+                                <NumberTicker value={row.after} />
+                              </span>{" "}
+                              кг CO₂-экв.
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <div className="mt-4 space-y-2 text-sm">
-                <div className="flex justify-between">
+                <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
                   <span className="text-text-secondary">{dict.scenarios.reduction}</span>
                   <span className="text-status-low-fg">
                     −<span className="font-mono tabular-nums">
@@ -231,7 +232,7 @@ export default function ScenariosPage() {
                   </span>
                 </div>
                 {result.delta_cbam_embedded_kg_co2_per_unit != null && (
-                  <div className="flex justify-between">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
                     <span className="text-text-secondary">{dict.results.cbamEmbedded}</span>
                     <span className="text-status-low-fg">
                       −<span className="font-mono tabular-nums">

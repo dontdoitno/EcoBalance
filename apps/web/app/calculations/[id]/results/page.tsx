@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/app-shell";
+import { ScopeBreakdownList } from "@/components/scope-breakdown-list";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { NumberTicker } from "@/components/ui/number-ticker";
@@ -44,8 +45,8 @@ export default function ResultsPage() {
     return (
       <AppShell>
         <div className="mb-8">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="mt-2 h-4 w-96" />
+          <Skeleton className="h-8 w-full max-w-64" />
+          <Skeleton className="mt-2 h-4 w-full max-w-96" />
         </div>
         <div className="grid gap-6 md:grid-cols-2">
           <Skeleton className="h-32" />
@@ -91,12 +92,12 @@ export default function ResultsPage() {
 
   return (
     <AppShell>
-      <div className="mb-8 flex items-start justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:mb-8 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-2xl font-medium text-text">{dict.results.title}</h1>
           <p className="mt-1 text-text-secondary">{dict.results.subtitle}</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
           <Link href={`/calculations/${params.id}/scenarios`}>
             <Button variant="secondary">{dict.results.buildScenario}</Button>
           </Link>
@@ -115,7 +116,7 @@ export default function ResultsPage() {
       <div className="mb-8 grid gap-6 md:grid-cols-2">
         <Card>
           <p className="text-sm text-text-secondary">{dict.results.pcfFull}</p>
-          <p className="mt-2 font-mono text-4xl tabular-nums text-text">
+          <p className="mt-2 font-mono text-2xl tabular-nums [overflow-wrap:anywhere] sm:text-4xl text-text">
             <NumberTicker value={Number(result.pcf_full_kg_co2_per_unit)} /> кг CO₂-экв.
           </p>
           <p className="mt-1 text-sm text-text-faint">на {result.functional_unit} продукта</p>
@@ -124,7 +125,7 @@ export default function ResultsPage() {
           <p className="text-sm text-text-secondary">{dict.results.cbamEmbedded}</p>
           {result.cbam_applicable && result.cbam_embedded_kg_co2_per_unit ? (
             <>
-              <p className="mt-2 font-mono text-4xl tabular-nums text-cool">
+              <p className="mt-2 font-mono text-2xl tabular-nums [overflow-wrap:anywhere] sm:text-4xl text-cool">
                 <NumberTicker value={Number(result.cbam_embedded_kg_co2_per_unit)} /> кг CO₂-экв.
               </p>
               <p className="mt-1 text-sm text-text-faint">прямые + энергия + сырьё-прекурсоры</p>
@@ -137,7 +138,8 @@ export default function ResultsPage() {
 
       <Card className="mb-8">
         <h2 className="text-lg font-medium text-text">{dict.results.scopeBreakdown}</h2>
-        <div className="mt-4 h-64">
+        <ScopeBreakdownList entries={chartData} />
+        <div className="mt-4 hidden h-64 sm:block">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} layout="vertical" margin={{ left: 24 }}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--color-border)" />
@@ -178,28 +180,30 @@ export default function ResultsPage() {
       <Card>
         <h2 className="text-lg font-medium text-text">{dict.results.hotspotsTitle}</h2>
         <p className="mt-1 text-sm text-text-secondary">{dict.results.hotspotsSubtitle}</p>
-        <table className="mt-5 w-full text-sm">
-          <thead className="text-xs text-text-faint">
-            <tr>
-              <th className="pb-2 text-left font-medium">Источник</th>
-              <th className="pb-2 text-left font-medium">Охват</th>
-              <th className="pb-2 text-left font-medium">Вклад</th>
-              <th className="pb-2 text-left font-medium">Оценка</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {result.hotspots.map((hotspot) => (
-              <tr key={hotspot.category}>
-                <td className="py-3 font-medium text-text">{hotspot.label}</td>
-                <td className="py-3 text-text-faint">{hotspot.scope.replaceAll("Scope", "Охват")}</td>
-                <td className="py-3 text-text">{formatPercent(hotspot.contribution_pct)}</td>
-                <td className="py-3">
-                  <RatingBadge rating={hotspot.rating} />
-                </td>
+        <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Источники выбросов">
+          <table className="mt-5 w-full text-sm min-w-[24rem]">
+            <thead className="text-xs text-text-faint">
+              <tr>
+                <th className="pb-2 text-left font-medium">Источник</th>
+                <th className="pb-2 text-left font-medium">Охват</th>
+                <th className="pb-2 text-left font-medium">Вклад</th>
+                <th className="pb-2 text-left font-medium">Оценка</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {result.hotspots.map((hotspot) => (
+                <tr key={hotspot.category}>
+                  <td className="py-3 font-medium text-text">{hotspot.label}</td>
+                  <td className="py-3 text-text-faint">{hotspot.scope.replaceAll("Scope", "Охват")}</td>
+                  <td className="py-3 text-text">{formatPercent(hotspot.contribution_pct)}</td>
+                  <td className="py-3">
+                    <RatingBadge rating={hotspot.rating} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </AppShell>
   );
