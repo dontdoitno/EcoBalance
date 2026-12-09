@@ -159,7 +159,7 @@ export default function ProfilePage() {
       </Card>
 
       <div className="mt-10 max-w-2xl">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-medium text-text">{dict.profile.installations}</h2>
           <Button variant="secondary" onClick={() => addInstallationMutation.mutate()}>
             {dict.profile.addInstallation}
@@ -167,7 +167,7 @@ export default function ProfilePage() {
         </div>
         <div className="space-y-2">
           {installations?.map((installation) => (
-            <Card key={installation.id} className="flex items-center justify-between py-3">
+            <Card key={installation.id} className="flex flex-col gap-1 break-words py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <span className="font-medium text-text">{installation.name}</span>
               <span className="text-sm text-text-faint">
                 {regions?.find((r) => r.id === installation.region_id)?.name ?? "Не указан"}

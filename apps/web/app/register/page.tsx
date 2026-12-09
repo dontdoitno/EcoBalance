@@ -42,7 +42,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-12">
+    <div className="flex min-h-[100svh] items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <Link href="/" className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-card bg-accent">
@@ -78,7 +78,7 @@ export default function RegisterPage() {
           </Button>
           <p className="text-center text-sm text-text-secondary">
             {dict.auth.haveAccount}{" "}
-            <Link href="/login" className="font-medium text-accent hover:underline">
+            <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-accent hover:underline">
               {dict.auth.toLogin}
             </Link>
           </p>

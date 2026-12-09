@@ -18,7 +18,7 @@ export function MiniCalculator() {
   const overpayment = defaultCost - actualCost;
 
   return (
-    <div className="grid gap-8 rounded-card border border-border bg-bg-raised p-8 lg:grid-cols-[1fr_1fr] lg:divide-x lg:divide-border">
+    <div className="grid gap-5 rounded-card border border-border bg-bg-raised p-4 sm:gap-8 sm:p-8 lg:grid-cols-[1fr_1fr] lg:divide-x lg:divide-border">
       <div className="space-y-5">
         <Slider
           label="Встроенные выбросы (факт), т CO₂-экв./т продукции"
@@ -49,7 +49,7 @@ export function MiniCalculator() {
           времени, это иллюстрация механизма, не прогноз.
         </p>
       </div>
-      <div className="flex flex-col justify-center gap-4 lg:pl-8">
+      <div className="flex flex-col justify-center gap-4 border-t border-border pt-5 lg:border-t-0 lg:pl-8 lg:pt-0">
         <Row label="По факту (первичные данные)" value={`${formatNumber(actualCost)} €/т`} />
         <Row label="По значению по умолчанию из таблицы" value={`${formatNumber(defaultCost)} €/т`} />
         <div className="h-px bg-border" />
@@ -80,7 +80,7 @@ function Slider({
 }) {
   return (
     <label className="block">
-      <div className="mb-1.5 flex justify-between text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="text-text-secondary">{label}</span>
         <span className="font-medium tabular-nums text-text">{value}</span>
       </div>
@@ -91,7 +91,7 @@ function Slider({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-accent"
+        className="block h-11 w-full accent-accent [touch-action:pan-y]"
       />
     </label>
   );
@@ -99,7 +99,7 @@ function Slider({
 
 function Row({ label, value, emphasis }: { label: string; value: string; emphasis?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <span className="text-sm text-text-secondary">{label}</span>
       <span
         className={
