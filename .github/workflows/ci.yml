@@ -112,13 +112,20 @@ jobs:
         with:
           path: site
 
-  publish-images:
+  deploy-vds:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check-clean, api, web, docs]
     runs-on: ubuntu-latest
+    concurrency:
+      group: ecobalance-production
+      cancel-in-progress: false
     permissions:
       contents: read
-      packages: write
+    environment:
+      name: production
+      url: https://ecobalance-carbon.ru
+    env:
+      IMAGE_REPOSITORY: ecobalance
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,13 +134,12 @@ jobs:
         env:
           NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL || '/api' }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
           source="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          docker build --target production --label "$source" -t "$image-api:$GITHUB_SHA" apps/api
+          docker build --target production --label "$source" -t "$IMAGE_REPOSITORY-api:$GITHUB_SHA" apps/api
           docker build --target production --build-arg NEXT_PUBLIC_API_BASE_URL \
-            --label "$source" -f apps/web/Dockerfile -t "$image-web:$GITHUB_SHA" .
-          docker run -d --name ecobalance-api -p 127.0.0.1:8000:8000 "$image-api:$GITHUB_SHA"
-          docker run -d --name ecobalance-web -p 127.0.0.1:3000:3000 "$image-web:$GITHUB_SHA"
+            --label "$source" -f apps/web/Dockerfile -t "$IMAGE_REPOSITORY-web:$GITHUB_SHA" .
+          docker run -d --name ecobalance-api -p 127.0.0.1:8000:8000 "$IMAGE_REPOSITORY-api:$GITHUB_SHA"
+          docker run -d --name ecobalance-web -p 127.0.0.1:3000:3000 "$IMAGE_REPOSITORY-web:$GITHUB_SHA"
           wait_for_http() {
             echo "Checking $2"
             if ! curl --fail --silent --show-error --output /dev/null \
@@ -144,32 +150,6 @@ jobs:
           }
           wait_for_http ecobalance-api http://127.0.0.1:8000/health
           wait_for_http ecobalance-web http://127.0.0.1:3000/
-      - name: Publish images to GHCR
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GHCR_TOKEN"
-          docker push "$image-api:$GITHUB_SHA"
-          docker push "$image-web:$GITHUB_SHA"
-
-  deploy-vds:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: publish-images
-    runs-on: ubuntu-latest
-    concurrency:
-      group: ecobalance-production
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      packages: read
-    environment:
-      name: production
-      url: https://ecobalance-carbon.ru
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - name: Deploy production images
         env:
           VDS_SSH_KEY: ${{ secrets.VDS_SSH_KEY }}
@@ -196,19 +176,16 @@ jobs:
           set -euo pipefail
           export IMAGE_REPOSITORY="$1" IMAGE_TAG="$2"
           cd "$HOME/ecobalance"
-          export DOCKER_CONFIG="$(mktemp -d)"
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          docker login ghcr.io -u "$3" --password-stdin
+          docker image load
           compose=(docker compose -f compose.production.yml)
-          "${compose[@]}" pull
-          "${compose[@]}" up -d --wait db
-          "${compose[@]}" run --rm --no-deps api /app/.venv/bin/alembic upgrade head
-          "${compose[@]}" up -d --wait --wait-timeout 120
+          "${compose[@]}" up -d --wait --wait-timeout 120 db
+          "${compose[@]}" run --rm --no-deps --pull never api /app/.venv/bin/alembic upgrade head
+          "${compose[@]}" up -d --pull never --wait --wait-timeout 120
           REMOTE
           )"
-          printf -v remote_command 'bash -c %q -- %q %q %q' \
-            "$deploy_script" "ghcr.io/${GITHUB_REPOSITORY,,}" "$GITHUB_SHA" "$GITHUB_ACTOR"
-          printf '%s\n' "$GH_TOKEN" | ssh "${ssh_options[@]}" "$target" "$remote_command"
+          printf -v remote_command 'bash -c %q -- %q %q' "$deploy_script" "$IMAGE_REPOSITORY" "$GITHUB_SHA"
+          docker image save "$IMAGE_REPOSITORY-api:$GITHUB_SHA" "$IMAGE_REPOSITORY-web:$GITHUB_SHA" \
+            | gzip -1 | ssh "${ssh_options[@]}" "$target" "$remote_command"
           curl --fail --silent --show-error --retry 5 --output /dev/null https://ecobalance-carbon.ru/
           curl --fail --silent --show-error --retry 5 https://ecobalance-carbon.ru/api/health
 
