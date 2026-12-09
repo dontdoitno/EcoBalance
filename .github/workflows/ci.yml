@@ -134,8 +134,16 @@ jobs:
             --label "$source" -f apps/web/Dockerfile -t "$image-web:$GITHUB_SHA" .
           docker run -d --name ecobalance-api -p 127.0.0.1:8000:8000 "$image-api:$GITHUB_SHA"
           docker run -d --name ecobalance-web -p 127.0.0.1:3000:3000 "$image-web:$GITHUB_SHA"
-          curl --fail --silent --show-error --retry 10 --retry-connrefused http://localhost:8000/health
-          curl --fail --silent --show-error --retry 10 --retry-connrefused -o /dev/null http://localhost:3000/
+          wait_for_http() {
+            echo "Checking $2"
+            if ! curl --fail --silent --show-error --output /dev/null \
+              --max-time 3 --retry 15 --retry-delay 2 --retry-max-time 30 --retry-all-errors "$2"; then
+              docker logs --tail 100 "$1"
+              return 1
+            fi
+          }
+          wait_for_http ecobalance-api http://127.0.0.1:8000/health
+          wait_for_http ecobalance-web http://127.0.0.1:3000/
       - name: Publish images to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
