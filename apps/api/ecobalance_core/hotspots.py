@@ -97,8 +97,6 @@ def data_quality_flags(
                 code="demo_factors",
                 message=(
                     "Расчёт использует демонстрационные коэффициенты выбросов "
-                    "(is_demo=true) — не верифицированные данные, не для подачи "
-                    "в реальную CBAM-декларацию."
                 ),
                 severity="warning",
             )
