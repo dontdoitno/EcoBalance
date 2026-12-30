@@ -39,6 +39,27 @@ def _fuel_emission_kg_co2(fuel_input: FuelInput) -> Decimal:
     return energy_gj * ef
 
 
+def feedstock_co2(data: CalculationInput, route_id: str | None) -> Decimal:
+    # A reported process total already includes conversion of the feedstock.
+    if data.product_id != "ammonia" or (data.process and data.process.co2_process_t_per_year):
+        return Decimal(0)
+
+    total = Decimal(0)
+    for row in data.raw_materials:
+        kg = units.tonnes_to_kg(row.quantity_t_per_unit)
+        if route_id == "ammonia__smr" and row.material_id == "natural_gas_feedstock":
+            total += kg * 44 / 16
+        elif route_id == "ammonia__coal_gasification" and row.material_id == "coal_feedstock":
+            total += kg * 44 / 12
+        elif (
+            route_id == "ammonia__oil_residue_gasification"
+            and row.material_id == "oil_residue_feedstock"
+            and row.carbon_content_pct is not None
+        ):
+            total += kg * row.carbon_content_pct / 100 * 44 / 12
+    return total
+
+
 def calculate(calculation_input: CalculationInput) -> Scope1Result:
     fuel_emissions = sum(
         (
@@ -64,6 +85,9 @@ def calculate(calculation_input: CalculationInput) -> Scope1Result:
         captured = units.tonnes_to_kg(process.captured_co2_t_per_year) / output_t
 
         process_kg_co2 = process_co2 + flare + fugitive_ch4 + n2o - captured
+
+    if not calculation_input.processes:
+        process_kg_co2 += feedstock_co2(calculation_input, calculation_input.route_id)
 
     total = fuel_emissions + process_kg_co2
     return Scope1Result(

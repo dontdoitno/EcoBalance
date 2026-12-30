@@ -47,8 +47,11 @@ def _round(value: Decimal) -> Decimal:
 
 
 def _weighted_processes(
-    calculation_input: CalculationInput, base_embedded: Decimal | None, base_pcf: Decimal
-) -> tuple[Decimal | None, Decimal, list[ProcessResultItem]]:
+    calculation_input: CalculationInput,
+    base_embedded: Decimal | None,
+    base_pcf: Decimal,
+    factor: Decimal,
+) -> tuple[Decimal | None, Decimal, list[ProcessResultItem], Decimal]:
     """Blend `base_embedded`/`base_pcf` across `processes` by output share.
 
     Returns the (possibly re-weighted) embedded/pcf totals plus the
@@ -57,7 +60,7 @@ def _weighted_processes(
     """
     processes = calculation_input.processes
     if not processes:
-        return base_embedded, base_pcf, []
+        return base_embedded, base_pcf, [], Decimal(0)
 
     total_share = sum((p.output_share_pct for p in processes), start=Decimal("0"))
     if total_share <= 0:
@@ -66,20 +69,24 @@ def _weighted_processes(
     else:
         shares = [p.output_share_pct for p in processes]
 
+    conversion = Decimal(0)
     embedded_sum = Decimal("0")
     pcf_sum = Decimal("0")
     items: list[ProcessResultItem] = []
     for process, share in zip(processes, shares, strict=True):
         weight = share / total_share
+        direct = scope1.feedstock_co2(calculation_input, process.route_id)
+        if process.ef_override_kg_co2_per_unit is None:
+            conversion += direct * weight
         route_embedded = (
             process.ef_override_kg_co2_per_unit
             if process.ef_override_kg_co2_per_unit is not None
-            else base_embedded
+            else (base_embedded + direct * factor if base_embedded is not None else None)
         )
         route_pcf = (
             process.ef_override_kg_co2_per_unit
             if process.ef_override_kg_co2_per_unit is not None
-            else base_pcf
+            else base_pcf + direct * factor
         )
         if route_embedded is not None:
             embedded_sum += route_embedded * weight
@@ -99,7 +106,7 @@ def _weighted_processes(
         )
 
     embedded_total = embedded_sum if base_embedded is not None else None
-    return embedded_total, pcf_sum, items
+    return embedded_total, pcf_sum, items, conversion
 
 
 def calculate(calculation_input: CalculationInput) -> CalculationResult:
@@ -124,9 +131,10 @@ def calculate(calculation_input: CalculationInput) -> CalculationResult:
 
     cbam_applicable = product.cbam_applicable
     base_cbam_embedded = embedded_allocated if cbam_applicable else None
-    cbam_embedded, pcf_full, process_items = _weighted_processes(
-        calculation_input, base_cbam_embedded, pcf_full
+    cbam_embedded, pcf_full, process_items, conversion = _weighted_processes(
+        calculation_input, base_cbam_embedded, pcf_full, allocation_result.factor
     )
+    direct_total = s1.total_kg_co2_per_unit + conversion
     cbam_embedded = _round(cbam_embedded) if cbam_embedded is not None else None
     cbam_not_applicable_reason = (
         None
@@ -141,7 +149,7 @@ def calculate(calculation_input: CalculationInput) -> CalculationResult:
     categories = [
         ("upstream", "Сырьё", "Scope 3", s3.upstream_kg_co2_per_unit),
         ("energy", "Энергия", "Scope 2", s2.total_kg_co2_per_unit),
-        ("process", "Технологические и прямые выбросы", "Scope 1", s1.total_kg_co2_per_unit),
+        ("process", "Технологические и прямые выбросы", "Scope 1", direct_total),
         ("transport", "Транспорт", "Scope 3", s3.transport_kg_co2_per_unit),
         ("waste", "Отходы", "Scope 3", s3.waste_kg_co2_per_unit),
     ]
@@ -179,7 +187,7 @@ def calculate(calculation_input: CalculationInput) -> CalculationResult:
         cbam_embedded_kg_co2_per_unit=cbam_embedded,
         cbam_applicable=cbam_applicable,
         cbam_not_applicable_reason=cbam_not_applicable_reason,
-        scope1_kg_co2_per_unit=_round(s1.total_kg_co2_per_unit),
+        scope1_kg_co2_per_unit=_round(direct_total),
         scope2_kg_co2_per_unit=_round(s2.total_kg_co2_per_unit),
         scope3_kg_co2_per_unit=_round(s3.total_kg_co2_per_unit),
         processes=process_items,

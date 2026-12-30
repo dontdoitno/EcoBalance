@@ -50,7 +50,13 @@ class RawMaterialInput(BaseModel):
     ef_override_kg_co2_per_t: Decimal | None = None
     ef_source_override: str | None = None
     year: int | None = None
-    carbon_content_pct: Decimal | None = None
+    carbon_content_pct: Decimal | None = Field(default=None, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _require_residue_carbon(self) -> RawMaterialInput:
+        if self.material_id == "oil_residue_feedstock" and self.carbon_content_pct is None:
+            raise ValueError("Укажите массовую долю углерода в нефтяных остатках")
+        return self
 
 
 class ElectricityInput(BaseModel):

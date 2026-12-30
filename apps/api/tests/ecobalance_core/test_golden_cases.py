@@ -25,8 +25,8 @@ def test_ammonia_smr() -> None:
       upstream        = 0.6 t/t * 2200 kg CO2/t                             = 1320.0
       electricity     = 0.2 MWh/t * 332.44 kg CO2/MWh (Europe&Ural zone)    =   66.488
       transport       = 1 t * 500 km * 0.162 kg CO2/t.km                    =   81.0
-      pcf_full = 1907.4 + 66.488 + 1320.0 + 81.0 = 3374.888 -> 3374.89
-      cbam_embedded = 1907.4 + 66.488 + 1320.0 = 3293.888 -> 3293.89 (excludes transport)
+      pcf_full = 1907.4 + 1650 + 66.488 + 1320.0 + 81.0 = 5024.888 -> 5024.89
+      cbam_embedded = 1907.4 + 1650 + 66.488 + 1320.0 = 4943.888 -> 4943.89 (excludes transport)
     """
     calculation_input = CalculationInput(
         product_id="ammonia",
@@ -53,10 +53,10 @@ def test_ammonia_smr() -> None:
 
     result = calculate(calculation_input)
 
-    assert result.pcf_full_kg_co2_per_unit == Decimal("3374.89")
+    assert result.pcf_full_kg_co2_per_unit == Decimal("5024.89")
     assert result.cbam_applicable is True
-    assert result.cbam_embedded_kg_co2_per_unit == Decimal("3293.89")
-    assert result.scope1_kg_co2_per_unit == Decimal("1907.40")
+    assert result.cbam_embedded_kg_co2_per_unit == Decimal("4943.89")
+    assert result.scope1_kg_co2_per_unit == Decimal("3557.40")
     assert result.scope2_kg_co2_per_unit == Decimal("66.49")
     assert result.scope3_kg_co2_per_unit == Decimal("1401.00")
 
@@ -64,8 +64,8 @@ def test_ammonia_smr() -> None:
     assert abs(total_pct - Decimal("100")) < Decimal("1")
 
     critical = {h.category for h in result.hotspots if h.rating == "critical"}
-    assert "process" in critical  # Scope 1 (fuel combustion) is ~56% here
-    assert "upstream" in critical  # ~39%
+    assert "process" in critical  # Fuel combustion and reforming account for ~71%
+    assert "upstream" not in critical  # ~26%
 
 
 def test_pvc_suspension_not_cbam_applicable() -> None:

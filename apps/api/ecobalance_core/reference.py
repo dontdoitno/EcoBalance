@@ -258,6 +258,9 @@ RAW_MATERIALS: tuple[RawMaterialFactor, ...] = (
         "natural_gas_feedstock", "Природный газ (сырьё)", Decimal("2200"), "demo", 2024
     ),
     RawMaterialFactor("naphtha_feedstock", "Нафта (сырьё)", Decimal("2700"), "demo", 2024),
+    RawMaterialFactor(
+        "oil_residue_feedstock", "Нефтяные остатки (сырьё)", Decimal("0"), "demo", 2026
+    ),
     RawMaterialFactor("coal_feedstock", "Уголь (сырьё)", Decimal("3400"), "demo", 2024),
     RawMaterialFactor("biomass_feedstock", "Биомасса (сырьё)", Decimal("150"), "demo", 2024),
     RawMaterialFactor("ammonia_feedstock", "Аммиак (сырьё)", Decimal("2400"), "demo", 2024),

@@ -75,7 +75,7 @@ async def test_full_calculation_flow(client: AsyncClient) -> None:
     calculate_response = await client.post(f"/calculations/{calculation_id}/calculate")
     assert calculate_response.status_code == 200
     result = calculate_response.json()
-    assert result["pcf_full_kg_co2_per_unit"] == "3374.89"
+    assert result["pcf_full_kg_co2_per_unit"] == "5024.89"
     assert result["cbam_applicable"] is True
 
     scenario_response = await client.post(
