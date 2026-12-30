@@ -22,6 +22,7 @@ import type { CalculationDetail } from "@/lib/types";
 
 interface RawMaterialRow {
   material_id: string;
+  carbon_content_pct?: string;
   quantity_t_per_unit: string;
 }
 
@@ -139,7 +140,13 @@ export default function CalculationWizardPage() {
       carbon_price_paid_eur_per_t: form.carbon_price_paid || undefined,
       raw_materials: form.raw_materials
         .filter((row) => row.material_id && row.quantity_t_per_unit)
-        .map((row) => ({ material_id: row.material_id, quantity_t_per_unit: row.quantity_t_per_unit })),
+        .map((row) => ({
+          material_id: row.material_id,
+          quantity_t_per_unit: row.quantity_t_per_unit,
+          carbon_content_pct: row.material_id === "oil_residue_feedstock"
+            ? row.carbon_content_pct || undefined
+            : undefined,
+        })),
       electricity:
         form.electricity_mwh && form.region_id
           ? { consumption_mwh_per_unit: form.electricity_mwh, region_id: form.region_id }
@@ -197,6 +204,11 @@ export default function CalculationWizardPage() {
       ? Boolean(form.product_id)
       : step === 1
         ? form.raw_materials.some((r) => r.material_id && r.quantity_t_per_unit) &&
+          form.raw_materials.every((r) =>
+            r.material_id !== "oil_residue_feedstock" ||
+            (r.quantity_t_per_unit && r.carbon_content_pct?.trim() &&
+              Number(r.carbon_content_pct) >= 0 && Number(r.carbon_content_pct) <= 100)
+          ) &&
           Boolean(form.electricity_mwh) &&
           Boolean(form.region_id)
         : step === 2
@@ -392,7 +404,13 @@ export default function CalculationWizardPage() {
             <div className="border-b border-border pb-5">
               <ScopeDiagram highlight={["upstream", "scope2"]} />
               <p className="mt-3 text-xs text-text-faint">
-                Сырьё относится к охвату 3 (за пределами площадки), электроэнергия к охвату 2.
+                Производство сырья относится к охвату 3, электроэнергия к охвату 2.
+                {form.product_id === "ammonia" && (
+                  <> Для охвата 1 выберите маршрут и соответствующее сырьё в тоннах.
+                    При риформинге газ считаем чистым метаном, при газификации угля — уголь
+                    чистым углеродом. Для нефтяных остатков учитываем указанную долю углерода.
+                    Выбросы от производства нефтяных остатков в охвате 3 не учтены.</>
+                )}
               </p>
             </div>
             <div>
@@ -400,6 +418,24 @@ export default function CalculationWizardPage() {
               <div className="space-y-3">
                 {form.raw_materials.map((row, index) => (
                   <div key={index} className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end sm:gap-3">
+                    {row.material_id === "oil_residue_feedstock" && (
+                      <label className="text-sm">
+                        Массовая доля углерода, %
+                        <Input
+                          type="number"
+                          required
+                          min={0}
+                          max={100}
+                          step="any"
+                          value={row.carbon_content_pct ?? ""}
+                          onChange={(e) => {
+                            const raw_materials = [...form.raw_materials];
+                            raw_materials[index] = { ...row, carbon_content_pct: e.target.value };
+                            setForm({ ...form, raw_materials });
+                          }}
+                        />
+                      </label>
+                    )}
                     <Select
                       value={row.material_id}
                       onChange={(e) => {
